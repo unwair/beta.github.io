@@ -259,10 +259,18 @@
                     <h1 class="font-display text-2xl sm:text-3xl text-white tracking-wide">ЛЕСНЫЕ ТРАССЫ (FOREST)</h1>
                     <p class="text-sm text-gray-400 mt-1">Конфигурации лесных трасс и действующие рекорды в обоих направлениях.</p>
                 </div>
-                <button id="btn-add-track" onclick="openTrackEditor()" class="hidden px-5 py-3 rounded-xl bg-gradient-to-r from-raceYellow to-amber-500 hover:from-yellow-400 hover:to-amber-400 text-bgMain font-mono text-sm font-bold shadow-lg shadow-raceYellow/20 transition items-center justify-center gap-2 shrink-0">
-                    <i class="fa-solid fa-plus"></i>
-                    <span>Создать трассу</span>
-                </button>
+                <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                    <div class="flex items-center gap-2 bg-panelDark border border-borderTech rounded-xl px-3 py-2">
+                        <label for="tracks-filter-class" class="text-[10px] font-mono text-gray-400 uppercase whitespace-nowrap">Класс авто:</label>
+                        <select id="tracks-filter-class" onchange="renderTracks()" class="bg-bgMain border border-borderTech rounded-lg px-2.5 py-1.5 text-xs font-mono text-white focus:outline-none focus:border-raceYellow">
+                            <option value="all">Все классы</option>
+                        </select>
+                    </div>
+                    <button id="btn-add-track" onclick="openTrackEditor()" class="hidden px-5 py-3 rounded-xl bg-gradient-to-r from-raceYellow to-amber-500 hover:from-yellow-400 hover:to-amber-400 text-bgMain font-mono text-sm font-bold shadow-lg shadow-raceYellow/20 transition items-center justify-center gap-2 shrink-0">
+                        <i class="fa-solid fa-plus"></i>
+                        <span>Создать трассу</span>
+                    </button>
+                </div>
             </div>
 
             <div id="tracks-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -637,16 +645,21 @@
                     </div>
                 </div>
 
-                <!-- Заголовок Топ-10 и фильтр направления -->
+                <!-- Заголовок Топ-10 и фильтры -->
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-borderTech">
                     <div class="flex items-center gap-2">
                         <i class="fa-solid fa-trophy text-raceYellow"></i>
                         <h3 class="font-display text-base text-white tracking-wide">ТОП-10 ВРЕМЁН ТРАССЫ</h3>
                     </div>
-                    <div class="inline-flex bg-bgMain p-1 rounded-xl border border-borderTech self-start sm:self-auto">
-                        <button type="button" onclick="setTrackDetailsDir('all')" id="track-dir-btn-all" class="px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition">Все</button>
-                        <button type="button" onclick="setTrackDetailsDir('Вперёд')" id="track-dir-btn-forward" class="px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition">Вперёд</button>
-                        <button type="button" onclick="setTrackDetailsDir('Назад')" id="track-dir-btn-backward" class="px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition">Назад</button>
+                    <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                        <select id="track-details-filter-class" onchange="setTrackDetailsClass(this.value)" class="bg-bgMain border border-borderTech rounded-xl px-3 py-1.5 text-xs font-mono text-white focus:outline-none focus:border-raceYellow">
+                            <option value="all">Все классы</option>
+                        </select>
+                        <div class="inline-flex bg-bgMain p-1 rounded-xl border border-borderTech">
+                            <button type="button" onclick="setTrackDetailsDir('all')" id="track-dir-btn-all" class="px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition">Все</button>
+                            <button type="button" onclick="setTrackDetailsDir('Вперёд')" id="track-dir-btn-forward" class="px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition">Вперёд</button>
+                            <button type="button" onclick="setTrackDetailsDir('Назад')" id="track-dir-btn-backward" class="px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition">Назад</button>
+                        </div>
                     </div>
                 </div>
 
@@ -671,7 +684,7 @@
                         </table>
                     </div>
                     <div id="track-details-empty" class="hidden py-8 text-center">
-                        <p class="font-mono text-xs text-gray-500">Заездов для выбранного направления пока нет.</p>
+                        <p class="font-mono text-xs text-gray-500">Заездов для выбранных фильтров пока нет.</p>
                     </div>
                 </div>
             </div>
@@ -834,26 +847,30 @@
         ];
 
         const DEFAULT_CAR_CLASSES = [
-            { id: 'class-s', name: 'S-Class', color: '#ff2a2a' },
-            { id: 'class-a', name: 'A-Class', color: '#f5c518' },
-            { id: 'class-b', name: 'B-Class', color: '#38bdf8' },
-            { id: 'class-c', name: 'C-Class', color: '#22c55e' }
+            { id: 'class-a1', name: 'A1(100)', color: '#94a3b8' },
+            { id: 'class-a2', name: 'A2(100-120)', color: '#22c55e' },
+            { id: 'class-a3', name: 'A3(120-150)', color: '#10b981' },
+            { id: 'class-b1', name: 'B1(150-180)', color: '#38bdf8' },
+            { id: 'class-b2', name: 'B2(180-200)', color: '#6366f1' },
+            { id: 'class-b3', name: 'B3(200-250)', color: '#f5c518' },
+            { id: 'class-c1', name: 'C1(250-300)', color: '#f97316' },
+            { id: 'class-x', name: 'X(300+)', color: '#ff2a2a' }
         ];
 
         const DEFAULT_RECORDS = [
-            { id: 1, driver: 'Такуми Фудзивара', teamId: 'project-d', car: 'Toyota AE86 Sprinter Trueno', classId: 'class-b', trackId: 'akina', direction: 'Назад', weather: 'Сухо', timeStr: '03:11.420' },
-            { id: 2, driver: 'Бунта Фудзивара', teamId: '', car: 'Subaru Impreza WRX STi GC8', classId: 'class-s', trackId: 'akina', direction: 'Назад', weather: 'Сухо', timeStr: '03:09.850' },
-            { id: 3, driver: 'Рёсукэ Такахаси', teamId: 'redsuns', car: 'Mazda RX-7 FC3S', classId: 'class-a', trackId: 'akagi', direction: 'Назад', weather: 'Сухо', timeStr: '03:24.110' },
-            { id: 4, driver: 'Кэйсукэ Такахаси', teamId: 'project-d', car: 'Mazda RX-7 FD3S Type R', classId: 'class-s', trackId: 'akagi', direction: 'Вперёд', weather: 'Сухо', timeStr: '03:28.640' },
-            { id: 5, driver: 'Такэси Накадзато', teamId: 'nightkids', car: 'Nissan Skyline GT-R R32', classId: 'class-a', trackId: 'myogi', direction: 'Вперёд', weather: 'Сухо', timeStr: '02:41.930' },
-            { id: 6, driver: 'Кёити Судо', teamId: 'emperor', car: 'Mitsubishi Lancer Evo III', classId: 'class-s', trackId: 'irohazaka', direction: 'Назад', weather: 'Дождь', timeStr: '03:49.205' },
-            { id: 7, driver: 'Томоюки Тати', teamId: 'todo-school', car: 'Honda Civic Type R EK9', classId: 'class-b', trackId: 'happogahara', direction: 'Назад', weather: 'Сухо', timeStr: '04:05.310' },
-            { id: 8, driver: 'Мако Сато', teamId: 'impact-blue', car: 'Nissan SilEighty RPS13', classId: 'class-b', trackId: 'tsukuba', direction: 'Вперёд', weather: 'Сухо', timeStr: '03:02.770' },
-            { id: 9, driver: 'Кэнта Накамура', teamId: 'redsuns', car: 'Nissan Silvia Q\'s S14', classId: 'class-c', trackId: 'myogi', direction: 'Назад', weather: 'Дождь', timeStr: '02:47.500' }
+            { id: 1, driver: 'Такуми Фудзивара', teamId: 'project-d', car: 'Toyota AE86 Sprinter Trueno', classId: 'class-a3', trackId: 'akina', direction: 'Назад', weather: 'Сухо', timeStr: '03:11.420' },
+            { id: 2, driver: 'Бунта Фудзивара', teamId: '', car: 'Subaru Impreza WRX STi GC8', classId: 'class-c1', trackId: 'akina', direction: 'Назад', weather: 'Сухо', timeStr: '03:09.850' },
+            { id: 3, driver: 'Рёсукэ Такахаси', teamId: 'redsuns', car: 'Mazda RX-7 FC3S', classId: 'class-c1', trackId: 'akagi', direction: 'Назад', weather: 'Сухо', timeStr: '03:24.110' },
+            { id: 4, driver: 'Кэйсукэ Такахаси', teamId: 'project-d', car: 'Mazda RX-7 FD3S Type R', classId: 'class-x', trackId: 'akagi', direction: 'Вперёд', weather: 'Сухо', timeStr: '03:28.640' },
+            { id: 5, driver: 'Такэси Накадзато', teamId: 'nightkids', car: 'Nissan Skyline GT-R R32', classId: 'class-x', trackId: 'myogi', direction: 'Вперёд', weather: 'Сухо', timeStr: '02:41.930' },
+            { id: 6, driver: 'Кёити Судо', teamId: 'emperor', car: 'Mitsubishi Lancer Evo III', classId: 'class-c1', trackId: 'irohazaka', direction: 'Назад', weather: 'Дождь', timeStr: '03:49.205' },
+            { id: 7, driver: 'Томоюки Тати', teamId: 'todo-school', car: 'Honda Civic Type R EK9', classId: 'class-b2', trackId: 'happogahara', direction: 'Назад', weather: 'Сухо', timeStr: '04:05.310' },
+            { id: 8, driver: 'Мако Сато', teamId: 'impact-blue', car: 'Nissan SilEighty RPS13', classId: 'class-b3', trackId: 'tsukuba', direction: 'Вперёд', weather: 'Сухо', timeStr: '03:02.770' },
+            { id: 9, driver: 'Кэнта Накамура', teamId: 'redsuns', car: 'Nissan Silvia Q\'s S14', classId: 'class-b1', trackId: 'myogi', direction: 'Назад', weather: 'Дождь', timeStr: '02:47.500' }
         ];
 
         // ---------- СОСТОЯНИЕ ПРИЛОЖЕНИЯ ----------
-        const STORAGE_KEY = 'beta_time_attack_state_v1';
+        const STORAGE_KEY = 'beta_time_attack_state_v2';
         let tracks = structuredClone(DEFAULT_TRACKS);
         let teams = structuredClone(DEFAULT_TEAMS);
         let carClasses = structuredClone(DEFAULT_CAR_CLASSES);
@@ -863,199 +880,294 @@
         let activeTab = 'records';
         let activeTrackDetailsId = null;
         let activeTrackDetailsDir = 'all';
+        let activeTrackDetailsClass = 'all';
         let pendingConfirmAction = null;
 
-        // Облачная синхронизация
-        let cloudDocRef = null;
-        let cloudReady = false;
+        // Состояние SVG-рисовалки
+        let isDrawingTrack = false;
+        let drawnPoints = [];
+        let currentTrackSvgPath = TRACK_PRESETS.hairpins;
 
-        // ---------- ЗАЩИТА ОТ XSS И ВСТАВКИ СКРИПТОВ ----------
-        function escapeHtml(str) {
-            if (str === null || str === undefined) return '';
-            return String(str)
+        // Firebase ссылки
+        let db = null;
+        let cloudDocRef = null;
+        let isCloudReady = false;
+
+        // ---------- БЕЗОПАСНОСТЬ И САНИТИЗАЦИЯ (ЗАЩИТА ОТ XSS И СКРИПТОВ) ----------
+        function escapeHtml(value) {
+            return String(value ?? '')
                 .replace(/&/g, '&amp;')
                 .replace(/</g, '&lt;')
                 .replace(/>/g, '&gt;')
                 .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#039;');
+                .replace(/'/g, '&#39;');
         }
 
-        function sanitizeInput(val, maxLen = 200) {
-            if (val === null || val === undefined) return '';
-            let clean = String(val);
-            clean = clean.replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, '');
-            clean = clean.replace(/<iframe[\s\S]*?>[\s\S]*?<\/iframe>/gi, '');
-            clean = clean.replace(/<[^>]*>/g, '');
-            clean = clean.replace(/(?:javascript|vbscript|data)\s*:/gi, '');
-            clean = clean.replace(/\bon[a-z]+\s*=/gi, '');
-            clean = clean.replace(/[<>]/g, '');
-            return clean.slice(0, maxLen);
+        function sanitizeText(value, maxLen = 120) {
+            let str = String(value ?? '');
+            str = str.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
+            str = str.replace(/<iframe\b[^>]*>[\s\S]*?<\/iframe>/gi, '');
+            str = str.replace(/<\/?[^>]+(>|$)/g, '');
+            str = str.replace(/javascript\s*:/gi, '');
+            str = str.replace(/vbscript\s*:/gi, '');
+            str = str.replace(/data\s*:\s*text\/html/gi, '');
+            str = str.replace(/\bon\w+\s*=/gi, '');
+            str = str.replace(/[<>]/g, '');
+            return str.trim().slice(0, maxLen);
+        }
+
+        function hasDangerousInput(value) {
+            const str = String(value ?? '');
+            return /<\s*\/?\s*(script|iframe|object|embed|svg|img|style|link|meta)|javascript\s*:|vbscript\s*:|\bon\w+\s*=|[<>]/i.test(str);
         }
 
         function sanitizeColor(hex, fallback = '#f5c518') {
             return /^#[0-9a-fA-F]{6}$/.test(String(hex || '')) ? hex : fallback;
         }
 
-        function sanitizeId(id, prefix = 'item') {
-            const clean = String(id || '').replace(/[^a-zA-Z0-9_-]/g, '');
-            return clean || `${prefix}-${Date.now()}`;
+        function sanitizeSvgPath(pathStr) {
+            const raw = String(pathStr || '').trim();
+            if (!raw) return TRACK_PRESETS.hairpins;
+            const cleaned = raw.replace(/[^MmLlHhVvCcSsQqTtAaZz0-9.,\s-]/g, '');
+            return cleaned.length > 4 ? cleaned : TRACK_PRESETS.hairpins;
         }
 
-        function sanitizeSvgPath(path) {
-            const cleaned = String(path || '').replace(/[^MLCQTSAZmlcqtsaz0-9.,\s-]/g, '').trim();
-            return cleaned || TRACK_PRESETS.hairpins;
+        function sanitizeId(idStr, fallbackPrefix = 'item') {
+            const cleaned = String(idStr || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 48);
+            return cleaned || `${fallbackPrefix}-${Date.now()}`;
         }
 
-        let lastGuardToast = 0;
-        function initInputSecurityGuard() {
-            const handleSanitize = (evt) => {
-                const el = evt.target;
-                if (!el || (el.tagName !== 'INPUT' && el.tagName !== 'TEXTAREA')) return;
+        function getShortClassName(fullName) {
+            return String(fullName || '').replace(/\s*\([^)]*\)/g, '').trim() || String(fullName || '');
+        }
+
+        let lastSecurityToastTime = 0;
+        function attachInputSecurityGuards() {
+            const handleSanitizeEvent = (e) => {
+                const el = e.target;
+                if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement)) return;
                 if (el.type === 'password' || el.type === 'color' || el.type === 'number' || el.type === 'hidden') return;
-
-                const original = el.value;
-                const cleaned = sanitizeInput(original, el.maxLength > 0 ? el.maxLength : 300);
-                if (cleaned !== original) {
+                if (hasDangerousInput(el.value)) {
+                    const cleaned = sanitizeText(el.value, el.maxLength > 0 ? el.maxLength : 200);
                     el.value = cleaned;
                     const now = Date.now();
-                    if (now - lastGuardToast > 1500) {
-                        lastGuardToast = now;
-                        showToast('Обнаружены недопустимые теги или скрипт — текст очищен', true);
+                    if (now - lastSecurityToastTime > 2500) {
+                        lastSecurityToastTime = now;
+                        showToast('Вставка HTML и скриптов запрещена', 'error');
                     }
                 }
             };
-
-            document.addEventListener('input', handleSanitize, true);
-            document.addEventListener('paste', (evt) => {
-                const el = evt.target;
-                if (!el || (el.tagName !== 'INPUT' && el.tagName !== 'TEXTAREA')) return;
-                if (el.type === 'password' || el.type === 'color' || el.type === 'number' || el.type === 'hidden') return;
-                setTimeout(() => handleSanitize({ target: el }), 0);
+            document.addEventListener('input', handleSanitizeEvent, true);
+            document.addEventListener('paste', (e) => {
+                const el = e.target;
+                if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement)) return;
+                if (el.type === 'password') return;
+                const pasted = (e.clipboardData || window.clipboardData)?.getData('text') || '';
+                if (hasDangerousInput(pasted)) {
+                    e.preventDefault();
+                    const cleaned = sanitizeText(pasted, el.maxLength > 0 ? el.maxLength : 200);
+                    const start = el.selectionStart ?? el.value.length;
+                    const end = el.selectionEnd ?? el.value.length;
+                    el.value = el.value.slice(0, start) + cleaned + el.value.slice(end);
+                    el.dispatchEvent(new Event('input', { bubbles: true }));
+                    showToast('Скрипты и HTML-теги были вырезаны из вставленного текста', 'error');
+                }
             }, true);
         }
 
         // ---------- НОРМАЛИЗАЦИЯ ДАННЫХ ----------
-        function normalizeDirection(dir) {
-            if (dir === 'Подъём' || dir === 'Вперёд') return 'Вперёд';
-            if (dir === 'Спуск' || dir === 'Назад') return 'Назад';
-            return 'Вперёд';
-        }
+        const LEGACY_CLASS_MAP = {
+            'class-s': 'class-x',
+            'class-a': 'class-c1',
+            'class-b': 'class-b2',
+            'class-c': 'class-a3',
+            's-class': 'class-x',
+            'a-class': 'class-c1',
+            'b-class': 'class-b2',
+            'c-class': 'class-a3'
+        };
 
-        function normalizeLoadedRecords(rawList) {
-            if (!Array.isArray(rawList)) return structuredClone(DEFAULT_RECORDS);
-            return rawList.map((r, idx) => ({
-                id: typeof r.id === 'number' ? r.id : Date.now() + idx,
-                driver: sanitizeInput(r.driver || 'Пилот', 80),
-                teamId: r.teamId ? sanitizeId(r.teamId, 'team') : '',
-                car: sanitizeInput(r.car || 'Автомобиль', 100),
-                classId: r.classId ? sanitizeId(r.classId, 'class') : (carClasses[0]?.id || ''),
-                trackId: sanitizeId(r.trackId || 'akina', 'track'),
-                direction: normalizeDirection(r.direction),
-                weather: ['Сухо', 'Дождь', 'Снег'].includes(r.weather) ? r.weather : 'Сухо',
-                timeStr: sanitizeInput(r.timeStr || '03:00.000', 16)
-            }));
-        }
-
-        function normalizeLoadedTracks(rawList) {
-            if (!Array.isArray(rawList)) return structuredClone(DEFAULT_TRACKS);
-            return rawList.map((t, idx) => ({
-                id: sanitizeId(t.id || `track-${idx}`, 'track'),
-                name: sanitizeInput(t.name || 'Трасса', 80),
-                jp: sanitizeInput(t.jp || '', 80),
-                length: sanitizeInput(t.length || '5.0 км', 32),
-                turns: Math.max(1, Math.min(200, parseInt(t.turns, 10) || 20)),
-                svgPath: sanitizeSvgPath(t.svgPath)
-            }));
-        }
-
-        function normalizeLoadedTeams(rawList) {
-            if (!Array.isArray(rawList)) return structuredClone(DEFAULT_TEAMS);
-            return rawList.map((t, idx) => ({
-                id: sanitizeId(t.id || `team-${idx}`, 'team'),
-                name: sanitizeInput(t.name || 'Команда', 80),
-                tag: sanitizeInput(t.tag || 'TEAM', 8).toUpperCase(),
-                color: sanitizeColor(t.color, '#ff2a2a'),
-                desc: sanitizeInput(t.desc || '', 300),
-                drivers: Array.isArray(t.drivers) ? t.drivers.map(d => ({
-                    name: sanitizeInput(d.name || '', 80),
-                    car: sanitizeInput(d.car || '', 100),
-                    role: sanitizeInput(d.role || '', 40)
-                })).filter(d => d.name) : []
-            }));
-        }
-
-        function normalizeLoadedClasses(rawList) {
-            if (!Array.isArray(rawList) || rawList.length === 0) return structuredClone(DEFAULT_CAR_CLASSES);
-            return rawList.map((c, idx) => ({
-                id: sanitizeId(c.id || `class-${idx}`, 'class'),
-                name: sanitizeInput(c.name || `Класс ${idx + 1}`, 24),
+        function normalizeLoadedClasses(rawClasses) {
+            if (!Array.isArray(rawClasses) || rawClasses.length === 0) {
+                return structuredClone(DEFAULT_CAR_CLASSES);
+            }
+            const hasLegacyOnly = rawClasses.every(c => LEGACY_CLASS_MAP[c.id]);
+            if (hasLegacyOnly) {
+                return structuredClone(DEFAULT_CAR_CLASSES);
+            }
+            return rawClasses.map((c, idx) => ({
+                id: sanitizeId(c.id, `class-${idx}`),
+                name: sanitizeText(c.name || `Class ${idx + 1}`, 24),
                 color: sanitizeColor(c.color, '#f5c518')
             }));
         }
 
-        // ---------- ХРАНИЛИЩЕ И ОБЛАЧНАЯ СИНХРОНИЗАЦИЯ ----------
-        function loadLocalState() {
-            try {
-                const saved = localStorage.getItem(STORAGE_KEY);
-                if (!saved) return;
-                const parsed = JSON.parse(saved);
-                if (parsed.carClasses) carClasses = normalizeLoadedClasses(parsed.carClasses);
-                if (parsed.tracks) tracks = normalizeLoadedTracks(parsed.tracks);
-                if (parsed.teams) teams = normalizeLoadedTeams(parsed.teams);
-                if (parsed.records) records = normalizeLoadedRecords(parsed.records);
-                if (typeof parsed.adminPassword === 'string' && parsed.adminPassword.length >= 4) {
-                    adminPassword = parsed.adminPassword;
-                }
-            } catch (err) {
-                console.warn('Не удалось прочитать localStorage:', err);
+        function normalizeLoadedTracks(rawTracks) {
+            if (!Array.isArray(rawTracks) || rawTracks.length === 0) {
+                return structuredClone(DEFAULT_TRACKS);
             }
+            return rawTracks.map((t, idx) => ({
+                id: sanitizeId(t.id, `track-${idx}`),
+                name: sanitizeText(t.name || 'Без названия', 60),
+                jp: sanitizeText(t.jp || '', 60),
+                length: sanitizeText(t.length || '5.0 км', 20),
+                turns: Math.max(1, Math.min(200, Number(t.turns) || 20)),
+                svgPath: sanitizeSvgPath(t.svgPath)
+            }));
         }
 
-        function updateSyncStatus(text, isOnline) {
+        function normalizeLoadedTeams(rawTeams) {
+            if (!Array.isArray(rawTeams)) return structuredClone(DEFAULT_TEAMS);
+            return rawTeams.map((tm, idx) => ({
+                id: sanitizeId(tm.id, `team-${idx}`),
+                name: sanitizeText(tm.name || 'Команда', 60),
+                tag: sanitizeText(tm.tag || 'TEAM', 8).toUpperCase(),
+                color: sanitizeColor(tm.color, '#ff2a2a'),
+                desc: sanitizeText(tm.desc || '', 220),
+                drivers: Array.isArray(tm.drivers)
+                    ? tm.drivers.map(d => ({
+                        name: sanitizeText(d.name || '', 50),
+                        car: sanitizeText(d.car || '', 60),
+                        role: sanitizeText(d.role || 'Пилот', 24)
+                    })).filter(d => d.name)
+                    : []
+            }));
+        }
+
+        function normalizeLoadedRecords(rawRecords, validClasses) {
+            if (!Array.isArray(rawRecords)) return structuredClone(DEFAULT_RECORDS);
+            const fallbackClassId = validClasses[0]?.id || 'class-a1';
+            const classIds = new Set(validClasses.map(c => c.id));
+
+            return rawRecords.map((r, idx) => {
+                let dir = r.direction;
+                if (dir === 'Подъём') dir = 'Вперёд';
+                if (dir === 'Спуск') dir = 'Назад';
+                if (dir !== 'Вперёд' && dir !== 'Назад') dir = 'Вперёд';
+
+                const allowedWeather = ['Сухо', 'Дождь', 'Снег'];
+                const weather = allowedWeather.includes(r.weather) ? r.weather : 'Сухо';
+
+                let clsId = sanitizeId(r.classId, '');
+                if (LEGACY_CLASS_MAP[clsId]) clsId = LEGACY_CLASS_MAP[clsId];
+                if (!classIds.has(clsId)) clsId = fallbackClassId;
+
+                return {
+                    id: Number(r.id) || (Date.now() + idx),
+                    driver: sanitizeText(r.driver || 'Неизвестный пилот', 60),
+                    teamId: r.teamId ? sanitizeId(r.teamId, '') : '',
+                    car: sanitizeText(r.car || 'Автомобиль', 70),
+                    classId: clsId,
+                    trackId: sanitizeId(r.trackId, tracks[0]?.id || 'akina'),
+                    direction: dir,
+                    weather,
+                    timeStr: sanitizeText(r.timeStr || '03:00.000', 16)
+                };
+            });
+        }
+
+        // ---------- УТИЛИТЫ ВРЕМЕНИ И УВЕДОМЛЕНИЙ ----------
+        function parseTimeToMs(timeStr) {
+            const match = String(timeStr || '').trim().match(/^(\d{1,2}):(\d{2})\.(\d{1,3})$/);
+            if (!match) return Number.MAX_SAFE_INTEGER;
+            const mins = parseInt(match[1], 10);
+            const secs = parseInt(match[2], 10);
+            const ms = parseInt(match[3].padEnd(3, '0'), 10);
+            return (mins * 60 + secs) * 1000 + ms;
+        }
+
+        function isValidTimeFormat(timeStr) {
+            const match = String(timeStr || '').trim().match(/^(\d{1,2}):([0-5]\d)\.(\d{3})$/);
+            return Boolean(match);
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const el = document.createElement('div');
+            const colors = {
+                success: 'border-green-500/50 bg-panelDark text-green-300',
+                error: 'border-raceRed/60 bg-panelDark text-red-300',
+                info: 'border-raceYellow/50 bg-panelDark text-yellow-200'
+            };
+            const icons = {
+                success: 'fa-circle-check text-green-400',
+                error: 'fa-circle-exclamation text-raceRed',
+                info: 'fa-circle-info text-raceYellow'
+            };
+            el.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-2xl font-mono text-xs transition-all duration-300 ${colors[type] || colors.info}`;
+            el.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}"></i><span>${escapeHtml(message)}</span>`;
+            container.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transform = 'translateY(8px)';
+                setTimeout(() => el.remove(), 300);
+            }, 3200);
+        }
+
+        function setSyncStatus(text, colorClass) {
             const el = document.getElementById('sync-status');
             if (!el) return;
-            const dotClass = isOnline ? 'bg-green-500' : 'bg-gray-500';
-            el.innerHTML = `<span class="w-2 h-2 rounded-full ${dotClass} inline-block"></span><span>${escapeHtml(text)}</span>`;
+            el.innerHTML = `<span class="w-2 h-2 rounded-full ${colorClass} inline-block"></span><span>${escapeHtml(text)}</span>`;
         }
 
-        async function persistState() {
-            const payload = {
-                tracks,
-                teams,
-                carClasses,
-                records,
-                adminPassword,
-                updatedAt: Date.now()
-            };
+        // ---------- СОХРАНЕНИЕ И ЗАГРУЗКА (LOCAL + FIREBASE) ----------
+        function saveLocalState() {
             try {
+                const payload = { tracks, teams, carClasses, records, adminPassword };
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
             } catch (err) {
-                console.warn('Ошибка записи localStorage:', err);
+                console.warn('Не удалось сохранить в localStorage:', err);
             }
-            if (cloudReady && cloudDocRef) {
+        }
+
+        function loadLocalState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return;
+                const data = JSON.parse(raw);
+                carClasses = normalizeLoadedClasses(data.carClasses);
+                tracks = normalizeLoadedTracks(data.tracks);
+                teams = normalizeLoadedTeams(data.teams);
+                records = normalizeLoadedRecords(data.records, carClasses);
+                if (typeof data.adminPassword === 'string' && data.adminPassword.length >= 4) {
+                    adminPassword = data.adminPassword;
+                }
+            } catch (err) {
+                console.warn('Ошибка чтения localStorage:', err);
+            }
+        }
+
+        async function saveAllData() {
+            saveLocalState();
+            if (isCloudReady && cloudDocRef) {
                 try {
-                    await setDoc(cloudDocRef, payload);
+                    await setDoc(cloudDocRef, {
+                        tracks,
+                        teams,
+                        carClasses,
+                        records,
+                        adminPassword,
+                        updatedAt: Date.now()
+                    });
+                    setSyncStatus('Облако синхронизировано', 'bg-green-500');
                 } catch (err) {
                     console.warn('Ошибка синхронизации с облаком:', err);
+                    setSyncStatus('Локальное сохранение', 'bg-yellow-500');
                 }
             }
         }
 
         async function initCloudSync() {
-            loadLocalState();
-            refreshAllUI();
-
             try {
                 if (typeof __firebase_config === 'undefined' || !__firebase_config) {
-                    updateSyncStatus('Локальное сохранение', false);
+                    setSyncStatus('Локальный режим (браузер)', 'bg-gray-400');
                     return;
                 }
-                const firebaseConfig = typeof __firebase_config === 'string'
-                    ? JSON.parse(__firebase_config)
-                    : __firebase_config;
+                const firebaseConfig = JSON.parse(__firebase_config);
                 const app = initializeApp(firebaseConfig);
                 const auth = getAuth(app);
-                const db = getFirestore(app);
+                db = getFirestore(app);
 
                 if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
                     await signInWithCustomToken(auth, __initial_auth_token);
@@ -1064,118 +1176,298 @@
                 }
 
                 const appId = typeof __app_id !== 'undefined' ? __app_id : 'beta-time-attack';
-                cloudDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'portalState', 'main');
+                cloudDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'portal_state', 'main');
+                isCloudReady = true;
+                setSyncStatus('Облачная база активна', 'bg-green-500');
 
                 onSnapshot(cloudDocRef, (snap) => {
-                    cloudReady = true;
-                    updateSyncStatus('Облачная синхронизация', true);
                     if (snap.exists()) {
                         const data = snap.data();
-                        if (data.carClasses) carClasses = normalizeLoadedClasses(data.carClasses);
-                        if (data.tracks) tracks = normalizeLoadedTracks(data.tracks);
-                        if (data.teams) teams = normalizeLoadedTeams(data.teams);
-                        if (data.records) records = normalizeLoadedRecords(data.records);
+                        carClasses = normalizeLoadedClasses(data.carClasses);
+                        tracks = normalizeLoadedTracks(data.tracks);
+                        teams = normalizeLoadedTeams(data.teams);
+                        records = normalizeLoadedRecords(data.records, carClasses);
                         if (typeof data.adminPassword === 'string' && data.adminPassword.length >= 4) {
                             adminPassword = data.adminPassword;
                         }
-                        try {
-                            localStorage.setItem(STORAGE_KEY, JSON.stringify({ tracks, teams, carClasses, records, adminPassword }));
-                        } catch (_) {}
-                        refreshAllUI();
+                        saveLocalState();
+                        renderAll();
                     } else {
-                        persistState();
+                        saveAllData();
                     }
                 }, (err) => {
-                    console.warn('Ошибка подписки на облако:', err);
-                    updateSyncStatus('Локальное сохранение', false);
+                    console.warn('Ошибка подписки Firestore:', err);
+                    setSyncStatus('Локальный режим', 'bg-yellow-500');
                 });
             } catch (err) {
                 console.warn('Облачная синхронизация недоступна:', err);
-                updateSyncStatus('Локальное сохранение', false);
+                setSyncStatus('Локальный режим', 'bg-gray-400');
             }
         }
 
-        // ---------- ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ВРЕМЕНИ И UI ----------
-        function parseTimeToMs(timeStr) {
-            const match = String(timeStr || '').trim().match(/^(\d{1,2}):(\d{2})\.(\d{3})$/);
-            if (!match) return Number.MAX_SAFE_INTEGER;
-            const mins = parseInt(match[1], 10);
-            const secs = parseInt(match[2], 10);
-            const ms = parseInt(match[3], 10);
-            return (mins * 60 + secs) * 1000 + ms;
+        // ---------- НАВИГАЦИЯ И МОДАЛКИ ----------
+        function switchTab(tab) {
+            activeTab = tab;
+            ['records', 'tracks', 'teams'].forEach(t => {
+                const section = document.getElementById(`tab-${t}`);
+                const btn = document.getElementById(`tab-btn-${t}`);
+                if (!section || !btn) return;
+                if (t === tab) {
+                    section.classList.remove('hidden');
+                    btn.className = 'tab-btn flex-1 lg:flex-none px-4 py-2 rounded-lg text-xs sm:text-sm font-mono font-semibold transition flex items-center justify-center gap-2 bg-raceRed text-white shadow-md shadow-raceRed/25';
+                } else {
+                    section.classList.add('hidden');
+                    btn.className = 'tab-btn flex-1 lg:flex-none px-4 py-2 rounded-lg text-xs sm:text-sm font-mono font-semibold transition flex items-center justify-center gap-2 text-gray-400 hover:text-white hover:bg-panelLight';
+                }
+            });
+            renderAll();
         }
 
-        function getBestRecordForTrack(trackId, direction) {
-            const list = records
-                .filter(r => r.trackId === trackId && r.direction === direction)
-                .sort((a, b) => parseTimeToMs(a.timeStr) - parseTimeToMs(b.timeStr));
-            return list[0] || null;
-        }
-
-        function showToast(message, isError = false) {
-            const container = document.getElementById('toast-container');
-            const toast = document.createElement('div');
-            toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-xl font-mono text-xs flex items-center gap-2.5 transition-all duration-300 ${
-                isError
-                    ? 'bg-panelDark border-raceRed/60 text-raceRed'
-                    : 'bg-panelDark border-raceYellow/60 text-white'
-            }`;
-            toast.innerHTML = `
-                <i class="fa-solid ${isError ? 'fa-circle-exclamation text-raceRed' : 'fa-circle-check text-raceYellow'}"></i>
-                <span>${escapeHtml(message)}</span>
-            `;
-            container.appendChild(toast);
-            setTimeout(() => {
-                toast.classList.add('opacity-0', 'translate-y-2');
-                setTimeout(() => toast.remove(), 300);
-            }, 3000);
-        }
-
-        window.openModal = function(id) {
+        function openModal(id) {
             const el = document.getElementById(id);
             if (!el) return;
             el.classList.remove('hidden');
             el.classList.add('flex');
-        };
+        }
 
-        window.closeModal = function(id) {
+        function closeModal(id) {
             const el = document.getElementById(id);
             if (!el) return;
             el.classList.add('hidden');
             el.classList.remove('flex');
-        };
+        }
 
-        window.requestConfirm = function(message, onConfirm) {
+        function requestConfirm(message, onConfirm) {
             document.getElementById('confirm-message').textContent = message;
             pendingConfirmAction = onConfirm;
             openModal('modal-confirm');
-        };
+        }
 
-        document.getElementById('confirm-ok-btn').addEventListener('click', () => {
-            const fn = pendingConfirmAction;
-            pendingConfirmAction = null;
-            closeModal('modal-confirm');
-            if (typeof fn === 'function') fn();
-        });
+        // ---------- АДМИН-РЕЖИМ ----------
+        function updateAdminUI() {
+            const loginBtn = document.getElementById('admin-login-btn');
+            const headerControls = document.getElementById('admin-controls-header');
+            const btnAddTrack = document.getElementById('btn-add-track');
+            const btnAddTeam = document.getElementById('btn-add-team');
+            const btnManageClasses = document.getElementById('btn-manage-classes');
+            const thAdminActions = document.getElementById('th-admin-actions');
 
-        window.switchTab = function(tabName) {
-            activeTab = tabName;
-            ['records', 'tracks', 'teams'].forEach(t => {
-                const section = document.getElementById(`tab-${t}`);
-                const btn = document.getElementById(`tab-btn-${t}`);
-                if (t === tabName) {
-                    section.classList.remove('hidden');
-                    btn.classList.add('bg-raceRed', 'text-white', 'shadow-md');
-                    btn.classList.remove('text-gray-400', 'hover:text-white');
+            if (isAdmin) {
+                loginBtn?.classList.add('hidden');
+                headerControls?.classList.remove('hidden');
+                headerControls?.classList.add('flex');
+                btnAddTrack?.classList.remove('hidden');
+                btnAddTrack?.classList.add('flex');
+                btnAddTeam?.classList.remove('hidden');
+                btnAddTeam?.classList.add('flex');
+                btnManageClasses?.classList.remove('hidden');
+                btnManageClasses?.classList.add('flex');
+                thAdminActions?.classList.remove('hidden');
+            } else {
+                loginBtn?.classList.remove('hidden');
+                headerControls?.classList.add('hidden');
+                headerControls?.classList.remove('flex');
+                btnAddTrack?.classList.add('hidden');
+                btnAddTrack?.classList.remove('flex');
+                btnAddTeam?.classList.add('hidden');
+                btnAddTeam?.classList.remove('flex');
+                btnManageClasses?.classList.add('hidden');
+                btnManageClasses?.classList.remove('flex');
+                thAdminActions?.classList.add('hidden');
+            }
+        }
+
+        function openAdminLoginModal() {
+            document.getElementById('admin-password-input').value = '';
+            openModal('modal-admin-login');
+            setTimeout(() => document.getElementById('admin-password-input')?.focus(), 50);
+        }
+
+        function logoutAdmin() {
+            isAdmin = false;
+            updateAdminUI();
+            renderAll();
+            showToast('Вы вышли из режима администратора', 'info');
+        }
+
+        function resetDatabaseToDefaults() {
+            tracks = structuredClone(DEFAULT_TRACKS);
+            teams = structuredClone(DEFAULT_TEAMS);
+            carClasses = structuredClone(DEFAULT_CAR_CLASSES);
+            records = structuredClone(DEFAULT_RECORDS);
+            adminPassword = 'projectd';
+            closeModal('modal-admin-settings');
+            saveAllData();
+            renderAll();
+            showToast('База данных сброшена к значениям по умолчанию', 'info');
+        }
+
+        // ---------- ЗАПОЛНЕНИЕ ВЫПАДАЮЩИХ СПИСКОВ ----------
+        function populateSelects() {
+            const filterTrack = document.getElementById('filter-track');
+            const filterClass = document.getElementById('filter-class');
+            const tracksFilterClass = document.getElementById('tracks-filter-class');
+            const trackDetailsFilterClass = document.getElementById('track-details-filter-class');
+            const filterTeam = document.getElementById('filter-team');
+            const inputTrack = document.getElementById('input-track');
+            const inputClass = document.getElementById('input-class');
+            const inputTeam = document.getElementById('input-team');
+
+            const prevTrack = filterTrack?.value || 'all';
+            const prevClass = filterClass?.value || 'all';
+            const prevTracksClass = tracksFilterClass?.value || 'all';
+            const prevTeam = filterTeam?.value || 'all';
+
+            if (filterTrack) {
+                filterTrack.innerHTML = '<option value="all">Все трассы</option>' +
+                    tracks.map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)}</option>`).join('');
+                if ([...filterTrack.options].some(o => o.value === prevTrack)) filterTrack.value = prevTrack;
+            }
+
+            const shortClassOptionsHtml = '<option value="all">Все классы</option>' +
+                carClasses.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(getShortClassName(c.name))}</option>`).join('');
+
+            if (filterClass) {
+                filterClass.innerHTML = shortClassOptionsHtml;
+                if ([...filterClass.options].some(o => o.value === prevClass)) filterClass.value = prevClass;
+            }
+
+            if (tracksFilterClass) {
+                tracksFilterClass.innerHTML = shortClassOptionsHtml;
+                if ([...tracksFilterClass.options].some(o => o.value === prevTracksClass)) tracksFilterClass.value = prevTracksClass;
+            }
+
+            if (trackDetailsFilterClass) {
+                trackDetailsFilterClass.innerHTML = shortClassOptionsHtml;
+                if ([...trackDetailsFilterClass.options].some(o => o.value === activeTrackDetailsClass)) {
+                    trackDetailsFilterClass.value = activeTrackDetailsClass;
                 } else {
-                    section.classList.add('hidden');
-                    btn.classList.remove('bg-raceRed', 'text-white', 'shadow-md');
-                    btn.classList.add('text-gray-400', 'hover:text-white');
+                    activeTrackDetailsClass = 'all';
+                    trackDetailsFilterClass.value = 'all';
                 }
-            });
-        };
+            }
 
-        window.resetFilters = function() {
+            if (filterTeam) {
+                filterTeam.innerHTML = '<option value="all">Все команды</option><option value="none">Без команды</option>' +
+                    teams.map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)}</option>`).join('');
+                if ([...filterTeam.options].some(o => o.value === prevTeam)) filterTeam.value = prevTeam;
+            }
+
+            if (inputTrack) {
+                inputTrack.innerHTML = tracks.map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)}</option>`).join('');
+            }
+
+            if (inputClass) {
+                inputClass.innerHTML = carClasses.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join('');
+            }
+
+            if (inputTeam) {
+                inputTeam.innerHTML = '<option value="">Без команды</option>' +
+                    teams.map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)}</option>`).join('');
+            }
+        }
+
+        // ---------- ВСПОМОГАТЕЛЬНЫЕ БЕЙДЖИ ----------
+        function getWeatherBadgeHtml(weather) {
+            if (weather === 'Дождь') {
+                return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-sky-500/15 text-sky-400 border border-sky-500/30 font-mono text-[11px]"><i class="fa-solid fa-cloud-rain"></i> Дождь</span>`;
+            }
+            if (weather === 'Снег') {
+                return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-cyan-300/15 text-cyan-200 border border-cyan-300/35 font-mono text-[11px]"><i class="fa-regular fa-snowflake"></i> Снег</span>`;
+            }
+            return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 font-mono text-[11px]"><i class="fa-solid fa-sun"></i> Сухо</span>`;
+        }
+
+        function getDirectionBadgeHtml(direction) {
+            if (direction === 'Вперёд') {
+                return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-mono text-[11px]"><i class="fa-solid fa-arrow-up"></i> Вперёд</span>`;
+            }
+            return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-rose-500/15 text-rose-400 border border-rose-500/30 font-mono text-[11px]"><i class="fa-solid fa-arrow-down"></i> Назад</span>`;
+        }
+
+        function getClassBadgeHtml(classId) {
+            const cls = carClasses.find(c => c.id === classId);
+            if (!cls) return `<span class="text-gray-500 font-mono text-[11px]">—</span>`;
+            const shortName = getShortClassName(cls.name);
+            return `<span title="${escapeHtml(cls.name)}" class="inline-block px-2 py-0.5 rounded font-mono text-[11px] font-bold border" style="color:${cls.color}; border-color:${cls.color}55; background:${cls.color}18;">${escapeHtml(shortName)}</span>`;
+        }
+
+        function getTeamBadgeHtml(teamId) {
+            if (!teamId) return `<span class="text-gray-500 font-mono text-[11px]">Без команды</span>`;
+            const team = teams.find(t => t.id === teamId);
+            if (!team) return `<span class="text-gray-500 font-mono text-[11px]">Без команды</span>`;
+            return `<span class="inline-block px-2 py-0.5 rounded font-mono text-[11px] font-bold border" style="color:${team.color}; border-color:${team.color}55; background:${team.color}18;">${escapeHtml(team.tag)}</span>`;
+        }
+
+        // ---------- РЕНДЕР ТАБЛИЦЫ РЕКОРДОВ ----------
+        function renderRecords() {
+            const tbody = document.getElementById('records-tbody');
+            const empty = document.getElementById('records-empty');
+            if (!tbody || !empty) return;
+
+            const fTrack = document.getElementById('filter-track')?.value || 'all';
+            const fClass = document.getElementById('filter-class')?.value || 'all';
+            const fDir = document.getElementById('filter-direction')?.value || 'all';
+            const fTeam = document.getElementById('filter-team')?.value || 'all';
+            const fWeather = document.getElementById('filter-weather')?.value || 'all';
+            const fSearch = (document.getElementById('filter-search')?.value || '').trim().toLowerCase();
+
+            const filtered = records
+                .filter(r => {
+                    if (fTrack !== 'all' && r.trackId !== fTrack) return false;
+                    if (fClass !== 'all' && r.classId !== fClass) return false;
+                    if (fDir !== 'all' && r.direction !== fDir) return false;
+                    if (fTeam === 'none' && r.teamId) return false;
+                    if (fTeam !== 'all' && fTeam !== 'none' && r.teamId !== fTeam) return false;
+                    if (fWeather !== 'all' && r.weather !== fWeather) return false;
+                    if (fSearch && !(`${r.driver} ${r.car}`.toLowerCase().includes(fSearch))) return false;
+                    return true;
+                })
+                .sort((a, b) => parseTimeToMs(a.timeStr) - parseTimeToMs(b.timeStr));
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '';
+                empty.classList.remove('hidden');
+                return;
+            }
+            empty.classList.add('hidden');
+
+            tbody.innerHTML = filtered.map((r, idx) => {
+                const track = tracks.find(t => t.id === r.trackId);
+                const rank = idx + 1;
+                let rankHtml = `<span class="font-mono text-gray-400">${rank}</span>`;
+                if (rank === 1) rankHtml = `<span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-raceYellow/20 text-raceYellow font-mono font-bold border border-raceYellow/40">1</span>`;
+                else if (rank === 2) rankHtml = `<span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-gray-300/15 text-gray-200 font-mono font-bold border border-gray-400/30">2</span>`;
+                else if (rank === 3) rankHtml = `<span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-amber-700/25 text-amber-400 font-mono font-bold border border-amber-600/40">3</span>`;
+
+                const adminCell = isAdmin
+                    ? `<td class="py-3.5 px-4 text-center">
+                           <button onclick="deleteRecord(${Number(r.id)})" class="p-1.5 rounded-lg bg-raceRed/15 hover:bg-raceRed/30 text-raceRed transition" title="Удалить заезд">
+                               <i class="fa-solid fa-trash text-xs"></i>
+                           </button>
+                       </td>`
+                    : '';
+
+                return `
+                    <tr class="hover:bg-panelLight/50 transition">
+                        <td class="py-3.5 px-4 text-center">${rankHtml}</td>
+                        <td class="py-3.5 px-4">
+                            <div class="font-semibold text-white">${escapeHtml(r.driver)}</div>
+                            <div class="text-xs text-gray-400 font-mono">${escapeHtml(r.car)}</div>
+                        </td>
+                        <td class="py-3.5 px-4">${getClassBadgeHtml(r.classId)}</td>
+                        <td class="py-3.5 px-4">${getTeamBadgeHtml(r.teamId)}</td>
+                        <td class="py-3.5 px-4 font-mono text-xs text-gray-200">${escapeHtml(track ? track.name : r.trackId)}</td>
+                        <td class="py-3.5 px-4">${getDirectionBadgeHtml(r.direction)}</td>
+                        <td class="py-3.5 px-4">${getWeatherBadgeHtml(r.weather)}</td>
+                        <td class="py-3.5 px-4 text-right font-mono font-bold text-raceYellow text-base">${escapeHtml(r.timeStr)}</td>
+                        ${adminCell}
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function resetFilters() {
             document.getElementById('filter-track').value = 'all';
             document.getElementById('filter-class').value = 'all';
             document.getElementById('filter-direction').value = 'all';
@@ -1183,224 +1475,137 @@
             document.getElementById('filter-weather').value = 'all';
             document.getElementById('filter-search').value = '';
             renderRecords();
-        };
-
-        function populateSelects() {
-            const filterTrack = document.getElementById('filter-track');
-            const filterClass = document.getElementById('filter-class');
-            const filterTeam = document.getElementById('filter-team');
-            const inputTrack = document.getElementById('input-track');
-            const inputClass = document.getElementById('input-class');
-            const inputTeam = document.getElementById('input-team');
-
-            const prevTrack = filterTrack.value;
-            const prevClass = filterClass.value;
-            const prevTeam = filterTeam.value;
-
-            filterTrack.innerHTML = '<option value="all">Все трассы</option>' +
-                tracks.map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)}</option>`).join('');
-            if ([...filterTrack.options].some(o => o.value === prevTrack)) filterTrack.value = prevTrack;
-
-            filterClass.innerHTML = '<option value="all">Все классы</option>' +
-                carClasses.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join('');
-            if ([...filterClass.options].some(o => o.value === prevClass)) filterClass.value = prevClass;
-
-            filterTeam.innerHTML = '<option value="all">Все команды</option><option value="none">Без команды</option>' +
-                teams.map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)}</option>`).join('');
-            if ([...filterTeam.options].some(o => o.value === prevTeam)) filterTeam.value = prevTeam;
-
-            inputTrack.innerHTML = tracks.map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)}</option>`).join('');
-            inputClass.innerHTML = carClasses.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join('');
-            inputTeam.innerHTML = '<option value="">Без команды</option>' +
-                teams.map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)}</option>`).join('');
         }
 
-        // ---------- РЕНДЕР: ТАБЛИЦА РЕКОРДОВ ----------
-        window.renderRecords = function() {
-            const fTrack = document.getElementById('filter-track').value;
-            const fClass = document.getElementById('filter-class').value;
-            const fDir = document.getElementById('filter-direction').value;
-            const fTeam = document.getElementById('filter-team').value;
-            const fWeather = document.getElementById('filter-weather').value;
-            const fSearch = document.getElementById('filter-search').value.trim().toLowerCase();
-
-            const filtered = records
-                .filter(r => fTrack === 'all' || r.trackId === fTrack)
-                .filter(r => fClass === 'all' || r.classId === fClass)
-                .filter(r => fDir === 'all' || r.direction === fDir)
-                .filter(r => {
-                    if (fTeam === 'all') return true;
-                    if (fTeam === 'none') return !r.teamId;
-                    return r.teamId === fTeam;
-                })
-                .filter(r => fWeather === 'all' || r.weather === fWeather)
-                .filter(r => !fSearch || r.driver.toLowerCase().includes(fSearch) || r.car.toLowerCase().includes(fSearch))
-                .sort((a, b) => parseTimeToMs(a.timeStr) - parseTimeToMs(b.timeStr));
-
-            const tbody = document.getElementById('records-tbody');
-            const emptyEl = document.getElementById('records-empty');
-            const thAdmin = document.getElementById('th-admin-actions');
-
-            if (isAdmin) thAdmin.classList.remove('hidden');
-            else thAdmin.classList.add('hidden');
-
-            if (filtered.length === 0) {
-                tbody.innerHTML = '';
-                emptyEl.classList.remove('hidden');
+        function openAddRecordModal() {
+            populateSelects();
+            document.getElementById('add-record-form').reset();
+            if (carClasses.length === 0) {
+                showToast('Сначала создайте хотя бы один класс авто в админ-панели', 'error');
                 return;
             }
-            emptyEl.classList.add('hidden');
+            if (tracks.length === 0) {
+                showToast('Сначала создайте хотя бы одну трассу в админ-панели', 'error');
+                return;
+            }
+            openModal('modal-add-record');
+        }
 
-            tbody.innerHTML = filtered.map((rec, idx) => {
-                const pos = idx + 1;
-                const track = tracks.find(t => t.id === rec.trackId);
-                const team = teams.find(t => t.id === rec.teamId);
-                const carClass = carClasses.find(c => c.id === rec.classId);
+        function deleteRecord(recordId) {
+            if (!isAdmin) return;
+            requestConfirm('Удалить этот заезд из таблицы рекордов?', () => {
+                records = records.filter(r => Number(r.id) !== Number(recordId));
+                saveAllData();
+                renderAll();
+                showToast('Заезд удалён', 'info');
+            });
+        }
 
-                let posBadge = `<span class="font-mono text-gray-400">${pos}</span>`;
-                if (pos === 1) posBadge = `<span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-raceYellow/20 text-raceYellow border border-raceYellow/40 font-mono font-bold text-xs">1</span>`;
-                else if (pos === 2) posBadge = `<span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-gray-300/15 text-gray-200 border border-gray-400/30 font-mono font-bold text-xs">2</span>`;
-                else if (pos === 3) posBadge = `<span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-amber-700/25 text-amber-400 border border-amber-500/30 font-mono font-bold text-xs">3</span>`;
+        // ---------- РЕНДЕР ТРАСС И ОКНА ТОП-10 ----------
+        function getBestRecordForTrack(trackId, direction, classId = 'all') {
+            const list = records
+                .filter(r => r.trackId === trackId && r.direction === direction && (classId === 'all' || r.classId === classId))
+                .sort((a, b) => parseTimeToMs(a.timeStr) - parseTimeToMs(b.timeStr));
+            return list[0] || null;
+        }
 
-                const classBadge = carClass
-                    ? `<span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-mono font-bold border whitespace-nowrap" style="background:${escapeHtml(carClass.color)}18; border-color:${escapeHtml(carClass.color)}55; color:${escapeHtml(carClass.color)}">${escapeHtml(carClass.name)}</span>`
-                    : `<span class="font-mono text-xs text-gray-500">—</span>`;
-
-                const teamBadge = team
-                    ? `<span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-mono font-semibold border whitespace-nowrap" style="background:${escapeHtml(team.color)}18; border-color:${escapeHtml(team.color)}55; color:${escapeHtml(team.color)}">${escapeHtml(team.tag)}</span>`
-                    : `<span class="font-mono text-xs text-gray-500">Без команды</span>`;
-
-                const dirBadge = rec.direction === 'Вперёд'
-                    ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-mono bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"><i class="fa-solid fa-arrow-up-right text-[10px]"></i>Вперёд</span>`
-                    : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-mono bg-sky-500/15 text-sky-400 border border-sky-500/30"><i class="fa-solid fa-arrow-down-left text-[10px]"></i>Назад</span>`;
-
-                const weatherBadge = rec.weather === 'Снег'
-                    ? `<span class="text-xs font-mono text-cyan-200"><i class="fa-solid fa-snowflake mr-1"></i>Снег</span>`
-                    : rec.weather === 'Дождь'
-                        ? `<span class="text-xs font-mono text-sky-400"><i class="fa-solid fa-cloud-rain mr-1"></i>Дождь</span>`
-                        : `<span class="text-xs font-mono text-amber-300"><i class="fa-solid fa-sun mr-1"></i>Сухо</span>`;
-
-                const adminCell = isAdmin ? `
-                    <td class="py-3.5 px-4 text-center">
-                        <button onclick="confirmDeleteRecord(${rec.id})" class="p-1.5 rounded-lg text-gray-400 hover:text-raceRed hover:bg-raceRed/15 transition" title="Удалить заезд">
-                            <i class="fa-solid fa-trash-can text-xs"></i>
-                        </button>
-                    </td>
-                ` : '';
-
-                return `
-                    <tr class="hover:bg-panelLight/50 transition">
-                        <td class="py-3.5 px-4 text-center">${posBadge}</td>
-                        <td class="py-3.5 px-4">
-                            <div class="font-semibold text-white">${escapeHtml(rec.driver)}</div>
-                            <div class="text-xs font-mono text-gray-400">${escapeHtml(rec.car)}</div>
-                        </td>
-                        <td class="py-3.5 px-4">${classBadge}</td>
-                        <td class="py-3.5 px-4">${teamBadge}</td>
-                        <td class="py-3.5 px-4 font-mono text-xs text-gray-200 whitespace-nowrap">${escapeHtml(track ? track.name : rec.trackId)}</td>
-                        <td class="py-3.5 px-4 whitespace-nowrap">${dirBadge}</td>
-                        <td class="py-3.5 px-4 whitespace-nowrap">${weatherBadge}</td>
-                        <td class="py-3.5 px-4 text-right font-mono font-bold text-white whitespace-nowrap">${escapeHtml(rec.timeStr)}</td>
-                        ${adminCell}
-                    </tr>
-                `;
-            }).join('');
-        };
-
-        // ---------- РЕНДЕР: КАРТОЧКИ ТРАСС ----------
         function renderTracks() {
             const grid = document.getElementById('tracks-grid');
+            if (!grid) return;
+
             if (tracks.length === 0) {
-                grid.innerHTML = '<div class="col-span-full text-center py-12 text-gray-500 font-mono text-sm">Трассы ещё не добавлены.</div>';
+                grid.innerHTML = `<div class="col-span-full py-12 text-center bg-panelDark border border-borderTech rounded-2xl font-mono text-sm text-gray-400">Трассы пока не добавлены.</div>`;
                 return;
             }
 
-            grid.innerHTML = tracks.map(track => {
-                const bestForward = getBestRecordForTrack(track.id, 'Вперёд');
-                const bestBackward = getBestRecordForTrack(track.id, 'Назад');
-                const totalRuns = records.filter(r => r.trackId === track.id).length;
+            const selectedClass = document.getElementById('tracks-filter-class')?.value || 'all';
+
+            grid.innerHTML = tracks.map(t => {
+                const bestFwd = getBestRecordForTrack(t.id, 'Вперёд', selectedClass);
+                const bestBwd = getBestRecordForTrack(t.id, 'Назад', selectedClass);
 
                 const adminBtns = isAdmin ? `
-                    <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
-                        <button onclick="openTrackEditor('${escapeHtml(track.id)}')" class="p-1.5 rounded-lg bg-panelLight hover:bg-borderTech text-gray-300 hover:text-raceYellow transition" title="Редактировать трассу">
+                    <div class="flex items-center gap-1.5" onclick="event.stopPropagation()">
+                        <button onclick="openTrackEditor('${escapeHtml(t.id)}')" class="p-1.5 rounded-lg bg-panelLight hover:bg-borderTech text-gray-300 hover:text-raceYellow transition" title="Редактировать трассу">
                             <i class="fa-solid fa-pen text-xs"></i>
                         </button>
-                        <button onclick="confirmDeleteTrack('${escapeHtml(track.id)}')" class="p-1.5 rounded-lg bg-panelLight hover:bg-raceRed/20 text-gray-300 hover:text-raceRed transition" title="Удалить трассу">
-                            <i class="fa-solid fa-trash-can text-xs"></i>
+                        <button onclick="deleteTrack('${escapeHtml(t.id)}')" class="p-1.5 rounded-lg bg-raceRed/15 hover:bg-raceRed/30 text-raceRed transition" title="Удалить трассу">
+                            <i class="fa-solid fa-trash text-xs"></i>
                         </button>
                     </div>
                 ` : '';
 
                 return `
-                    <div onclick="openTrackDetails('${escapeHtml(track.id)}')" class="bg-panelDark border border-borderTech rounded-2xl overflow-hidden flex flex-col hover:border-raceYellow/60 cursor-pointer transition shadow-lg group">
-                        <!-- SVG-схема трассы -->
-                        <div class="relative bg-bgMain border-b border-borderTech p-4">
-                            <div class="flex items-center justify-between mb-2">
-                                <span class="text-[11px] font-mono text-gray-400">${escapeHtml(track.jp || 'FOREST STAGE')}</span>
-                            </div>
-                            <svg viewBox="0 0 320 140" class="w-full h-32">
-                                <path d="${escapeHtml(track.svgPath || TRACK_PRESETS.hairpins)}" fill="none" stroke="#262b3b" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />
-                                <path d="${escapeHtml(track.svgPath || TRACK_PRESETS.hairpins)}" fill="none" stroke="#ff2a2a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
-                            </svg>
-                        </div>
-
-                        <!-- Информация -->
+                    <div onclick="openTrackDetails('${escapeHtml(t.id)}')" class="group cursor-pointer bg-panelDark border border-borderTech hover:border-raceRed/60 rounded-2xl overflow-hidden shadow-lg transition flex flex-col">
                         <div class="p-5 flex-1 flex flex-col gap-4">
-                            <div class="flex items-start justify-between gap-2">
-                                <div>
-                                    <h3 class="font-display text-xl text-white">${escapeHtml(track.name)}</h3>
-                                    <div class="flex items-center gap-3 mt-1 text-xs font-mono text-gray-400">
-                                        <span><i class="fa-solid fa-ruler-horizontal text-raceYellow mr-1"></i>${escapeHtml(track.length)}</span>
-                                        <span><i class="fa-solid fa-turn-up text-raceRed mr-1"></i>${escapeHtml(track.turns || 20)} пов.</span>
-                                    </div>
+                            <div class="flex items-start justify-between gap-3">
+                                <div class="min-w-0">
+                                    <div class="text-[11px] font-mono text-gray-400 truncate">${escapeHtml(t.jp || 'FOREST STAGE')}</div>
+                                    <h3 class="font-display text-xl text-white group-hover:text-raceYellow transition truncate">${escapeHtml(t.name)}</h3>
                                 </div>
                                 ${adminBtns}
                             </div>
 
-                            <!-- Рекорды Вперёд / Назад -->
-                            <div class="mt-auto grid grid-cols-2 gap-2.5 pt-2 border-t border-borderTech">
-                                <div class="bg-bgMain border border-borderTech rounded-xl p-2.5">
-                                    <div class="text-[10px] font-mono text-emerald-400 uppercase mb-1"><i class="fa-solid fa-arrow-up-right mr-1"></i>Вперёд</div>
-                                    ${bestForward
-                                        ? `<div class="font-mono font-bold text-sm text-white">${escapeHtml(bestForward.timeStr)}</div>
-                                           <div class="text-[11px] text-gray-400 truncate">${escapeHtml(bestForward.driver)}</div>`
-                                        : `<div class="font-mono text-xs text-gray-500">Нет рекорда</div>`
-                                    }
-                                </div>
-                                <div class="bg-bgMain border border-borderTech rounded-xl p-2.5">
-                                    <div class="text-[10px] font-mono text-sky-400 uppercase mb-1"><i class="fa-solid fa-arrow-down-left mr-1"></i>Назад</div>
-                                    ${bestBackward
-                                        ? `<div class="font-mono font-bold text-sm text-white">${escapeHtml(bestBackward.timeStr)}</div>
-                                           <div class="text-[11px] text-gray-400 truncate">${escapeHtml(bestBackward.driver)}</div>`
-                                        : `<div class="font-mono text-xs text-gray-500">Нет рекорда</div>`
-                                    }
-                                </div>
+                            <!-- SVG-схема трассы -->
+                            <div class="bg-bgMain border border-borderTech rounded-xl p-3">
+                                <svg viewBox="0 0 320 140" class="w-full h-32">
+                                    <path d="${escapeHtml(t.svgPath)}" fill="none" stroke="#262b3b" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />
+                                    <path d="${escapeHtml(t.svgPath)}" fill="none" stroke="#ff2a2a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+                                </svg>
                             </div>
 
-                            <div class="flex items-center justify-between text-[11px] font-mono text-gray-400 group-hover:text-raceYellow transition pt-1">
-                                <span>Заездов: ${totalRuns}</span>
-                                <span class="flex items-center gap-1">Топ-10 времён <i class="fa-solid fa-chevron-right text-[10px]"></i></span>
+                            <!-- Характеристики -->
+                            <div class="flex items-center justify-between text-xs font-mono text-gray-400">
+                                <span><i class="fa-solid fa-ruler-horizontal text-raceRed mr-1.5"></i>${escapeHtml(t.length)}</span>
+                                <span><i class="fa-solid fa-share text-raceYellow mr-1.5"></i>${escapeHtml(t.turns)} пов.</span>
                             </div>
+
+                            <!-- Рекорды Вперёд / Назад -->
+                            <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-borderTech/70">
+                                <div class="bg-bgMain rounded-xl p-2.5 border border-borderTech/70">
+                                    <div class="text-[10px] font-mono text-emerald-400 uppercase mb-1"><i class="fa-solid fa-arrow-up mr-1"></i>Вперёд</div>
+                                    ${bestFwd
+                                        ? `<div class="font-mono font-bold text-sm text-raceYellow">${escapeHtml(bestFwd.timeStr)}</div>
+                                           <div class="text-[11px] text-gray-400 truncate">${escapeHtml(bestFwd.driver)}</div>`
+                                        : `<div class="font-mono text-xs text-gray-600">Нет рекорда</div>`
+                                    }
+                                </div>
+                                <div class="bg-bgMain rounded-xl p-2.5 border border-borderTech/70">
+                                    <div class="text-[10px] font-mono text-rose-400 uppercase mb-1"><i class="fa-solid fa-arrow-down mr-1"></i>Назад</div>
+                                    ${bestBwd
+                                        ? `<div class="font-mono font-bold text-sm text-raceYellow">${escapeHtml(bestBwd.timeStr)}</div>
+                                           <div class="text-[11px] text-gray-400 truncate">${escapeHtml(bestBwd.driver)}</div>`
+                                        : `<div class="font-mono text-xs text-gray-600">Нет рекорда</div>`
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                        <div class="px-5 py-2.5 bg-panelLight/60 border-t border-borderTech flex items-center justify-between text-[11px] font-mono text-gray-400 group-hover:text-white transition">
+                            <span>Открыть Топ-10 времён</span>
+                            <i class="fa-solid fa-chevron-right text-[10px] group-hover:translate-x-1 transition"></i>
                         </div>
                     </div>
                 `;
             }).join('');
         }
 
-        // ---------- МОДАЛЬНОЕ ОКНО: ДЕТАЛИ ТРАССЫ И ТОП-10 ----------
-        window.openTrackDetails = function(trackId) {
-            const track = tracks.find(t => t.id === trackId);
-            if (!track) return;
+        function openTrackDetails(trackId) {
             activeTrackDetailsId = trackId;
             activeTrackDetailsDir = 'all';
+            activeTrackDetailsClass = document.getElementById('tracks-filter-class')?.value || 'all';
             renderTrackDetailsModal();
             openModal('modal-track-details');
-        };
+        }
 
-        window.setTrackDetailsDir = function(dir) {
+        function setTrackDetailsDir(dir) {
             activeTrackDetailsDir = dir;
             renderTrackDetailsModal();
-        };
+        }
+
+        function setTrackDetailsClass(classId) {
+            activeTrackDetailsClass = classId || 'all';
+            renderTrackDetailsModal();
+        }
 
         function renderTrackDetailsModal() {
             const track = tracks.find(t => t.id === activeTrackDetailsId);
@@ -1408,97 +1613,181 @@
 
             document.getElementById('track-details-jp').textContent = track.jp || 'FOREST STAGE';
             document.getElementById('track-details-name').textContent = track.name;
-            document.getElementById('track-details-length').innerHTML = `<i class="fa-solid fa-ruler-horizontal text-raceYellow mr-1"></i>${escapeHtml(track.length)}`;
-            document.getElementById('track-details-turns').innerHTML = `<i class="fa-solid fa-turn-up text-raceRed mr-1"></i>${escapeHtml(track.turns || 20)} пов.`;
+            document.getElementById('track-details-svg-bg').setAttribute('d', track.svgPath);
+            document.getElementById('track-details-svg-fg').setAttribute('d', track.svgPath);
+            document.getElementById('track-details-length').innerHTML = `<i class="fa-solid fa-ruler-horizontal text-raceRed mr-1.5"></i>Длина: ${escapeHtml(track.length)}`;
+            document.getElementById('track-details-turns').innerHTML = `<i class="fa-solid fa-share text-raceYellow mr-1.5"></i>Поворотов: ${escapeHtml(track.turns)}`;
 
-            const path = track.svgPath || TRACK_PRESETS.hairpins;
-            document.getElementById('track-details-svg-bg').setAttribute('d', path);
-            document.getElementById('track-details-svg-fg').setAttribute('d', path);
+            const detailsClassSelect = document.getElementById('track-details-filter-class');
+            if (detailsClassSelect) {
+                detailsClassSelect.value = activeTrackDetailsClass;
+            }
 
-            const dirMap = {
-                'all': 'track-dir-btn-all',
-                'Вперёд': 'track-dir-btn-forward',
-                'Назад': 'track-dir-btn-backward'
-            };
-            Object.entries(dirMap).forEach(([dirKey, btnId]) => {
-                const btn = document.getElementById(btnId);
+            const dirButtons = [
+                { id: 'track-dir-btn-all', val: 'all' },
+                { id: 'track-dir-btn-forward', val: 'Вперёд' },
+                { id: 'track-dir-btn-backward', val: 'Назад' }
+            ];
+            dirButtons.forEach(({ id, val }) => {
+                const btn = document.getElementById(id);
                 if (!btn) return;
-                if (dirKey === activeTrackDetailsDir) {
-                    btn.classList.add('bg-raceRed', 'text-white');
-                    btn.classList.remove('text-gray-400', 'hover:text-white');
+                if (activeTrackDetailsDir === val) {
+                    btn.className = 'px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition bg-raceRed text-white';
                 } else {
-                    btn.classList.remove('bg-raceRed', 'text-white');
-                    btn.classList.add('text-gray-400', 'hover:text-white');
+                    btn.className = 'px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition text-gray-400 hover:text-white';
                 }
             });
 
-            const topTen = records
-                .filter(r => r.trackId === track.id)
-                .filter(r => activeTrackDetailsDir === 'all' || r.direction === activeTrackDetailsDir)
+            const list = records
+                .filter(r =>
+                    r.trackId === track.id &&
+                    (activeTrackDetailsDir === 'all' || r.direction === activeTrackDetailsDir) &&
+                    (activeTrackDetailsClass === 'all' || r.classId === activeTrackDetailsClass)
+                )
                 .sort((a, b) => parseTimeToMs(a.timeStr) - parseTimeToMs(b.timeStr))
                 .slice(0, 10);
 
             const tbody = document.getElementById('track-details-tbody');
-            const emptyEl = document.getElementById('track-details-empty');
+            const empty = document.getElementById('track-details-empty');
 
-            if (topTen.length === 0) {
+            if (list.length === 0) {
                 tbody.innerHTML = '';
-                emptyEl.classList.remove('hidden');
+                empty.classList.remove('hidden');
                 return;
             }
-            emptyEl.classList.add('hidden');
+            empty.classList.add('hidden');
 
-            tbody.innerHTML = topTen.map((rec, idx) => {
-                const pos = idx + 1;
-                const team = teams.find(t => t.id === rec.teamId);
-                const carClass = carClasses.find(c => c.id === rec.classId);
-
-                let posBadge = `<span class="font-mono text-gray-400">${pos}</span>`;
-                if (pos === 1) posBadge = `<span class="inline-flex items-center justify-center w-6 h-6 rounded-md bg-raceYellow/20 text-raceYellow border border-raceYellow/40 font-mono font-bold">1</span>`;
-                else if (pos === 2) posBadge = `<span class="inline-flex items-center justify-center w-6 h-6 rounded-md bg-gray-300/15 text-gray-200 border border-gray-400/30 font-mono font-bold">2</span>`;
-                else if (pos === 3) posBadge = `<span class="inline-flex items-center justify-center w-6 h-6 rounded-md bg-amber-700/25 text-amber-400 border border-amber-500/30 font-mono font-bold">3</span>`;
-
-                const classBadge = carClass
-                    ? `<span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-mono font-bold border whitespace-nowrap" style="background:${escapeHtml(carClass.color)}18; border-color:${escapeHtml(carClass.color)}55; color:${escapeHtml(carClass.color)}">${escapeHtml(carClass.name)}</span>`
-                    : `<span class="font-mono text-gray-500">—</span>`;
-
-                const teamBadge = team
-                    ? `<span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-mono font-semibold border whitespace-nowrap" style="background:${escapeHtml(team.color)}18; border-color:${escapeHtml(team.color)}55; color:${escapeHtml(team.color)}">${escapeHtml(team.tag)}</span>`
-                    : `<span class="font-mono text-gray-500">—</span>`;
-
-                const dirBadge = rec.direction === 'Вперёд'
-                    ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-mono bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">Вперёд</span>`
-                    : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-mono bg-sky-500/15 text-sky-400 border border-sky-500/30">Назад</span>`;
-
-                const weatherBadge = rec.weather === 'Снег'
-                    ? `<span class="font-mono text-cyan-200"><i class="fa-solid fa-snowflake mr-1"></i>Снег</span>`
-                    : rec.weather === 'Дождь'
-                        ? `<span class="font-mono text-sky-400"><i class="fa-solid fa-cloud-rain mr-1"></i>Дождь</span>`
-                        : `<span class="font-mono text-amber-300"><i class="fa-solid fa-sun mr-1"></i>Сухо</span>`;
-
-                return `
-                    <tr class="hover:bg-panelLight/50 transition">
-                        <td class="py-2.5 px-3 text-center">${posBadge}</td>
-                        <td class="py-2.5 px-3">
-                            <div class="font-semibold text-white">${escapeHtml(rec.driver)}</div>
-                            <div class="text-[11px] font-mono text-gray-400">${escapeHtml(rec.car)}</div>
-                        </td>
-                        <td class="py-2.5 px-3">${classBadge}</td>
-                        <td class="py-2.5 px-3">${teamBadge}</td>
-                        <td class="py-2.5 px-3 whitespace-nowrap">${dirBadge}</td>
-                        <td class="py-2.5 px-3 whitespace-nowrap">${weatherBadge}</td>
-                        <td class="py-2.5 px-3 text-right font-mono font-bold text-white whitespace-nowrap">${escapeHtml(rec.timeStr)}</td>
-                    </tr>
-                `;
-            }).join('');
+            tbody.innerHTML = list.map((r, idx) => `
+                <tr class="hover:bg-panelLight/50 transition">
+                    <td class="py-2.5 px-3 text-center font-mono ${idx === 0 ? 'text-raceYellow font-bold' : 'text-gray-400'}">${idx + 1}</td>
+                    <td class="py-2.5 px-3">
+                        <div class="font-semibold text-white">${escapeHtml(r.driver)}</div>
+                        <div class="text-[11px] text-gray-400 font-mono">${escapeHtml(r.car)}</div>
+                    </td>
+                    <td class="py-2.5 px-3">${getClassBadgeHtml(r.classId)}</td>
+                    <td class="py-2.5 px-3">${getTeamBadgeHtml(r.teamId)}</td>
+                    <td class="py-2.5 px-3">${getDirectionBadgeHtml(r.direction)}</td>
+                    <td class="py-2.5 px-3">${getWeatherBadgeHtml(r.weather)}</td>
+                    <td class="py-2.5 px-3 text-right font-mono font-bold text-raceYellow">${escapeHtml(r.timeStr)}</td>
+                </tr>
+            `).join('');
         }
 
-        // ---------- РЕНДЕР: КАРТОЧКИ КОМАНД ----------
+        // ---------- РЕДАКТОР ТРАСС (АДМИН) ----------
+        function openTrackEditor(trackId = null) {
+            if (!isAdmin) return;
+            const titleEl = document.getElementById('track-editor-title');
+            const editIdEl = document.getElementById('track-edit-id');
+
+            if (trackId) {
+                const track = tracks.find(t => t.id === trackId);
+                if (!track) return;
+                titleEl.innerHTML = '<i class="fa-solid fa-pen text-raceYellow"></i><span>РЕДАКТИРОВАТЬ ТРАССУ</span>';
+                editIdEl.value = track.id;
+                document.getElementById('track-name').value = track.name;
+                document.getElementById('track-jp').value = track.jp || '';
+                document.getElementById('track-length').value = track.length;
+                document.getElementById('track-turns').value = track.turns;
+                currentTrackSvgPath = track.svgPath || TRACK_PRESETS.hairpins;
+            } else {
+                titleEl.innerHTML = '<i class="fa-solid fa-road text-raceYellow"></i><span>НОВАЯ ТРАССА</span>';
+                editIdEl.value = '';
+                document.getElementById('track-form').reset();
+                document.getElementById('track-turns').value = 24;
+                currentTrackSvgPath = TRACK_PRESETS.hairpins;
+            }
+
+            document.getElementById('track-draw-path').setAttribute('d', currentTrackSvgPath);
+            openModal('modal-track-editor');
+        }
+
+        function deleteTrack(trackId) {
+            if (!isAdmin) return;
+            const track = tracks.find(t => t.id === trackId);
+            if (!track) return;
+            requestConfirm(`Удалить трассу «${track.name}»?`, () => {
+                tracks = tracks.filter(t => t.id !== trackId);
+                saveAllData();
+                renderAll();
+                showToast('Трасса удалена', 'info');
+            });
+        }
+
+        function applyTrackPreset(presetKey) {
+            const path = TRACK_PRESETS[presetKey] || TRACK_PRESETS.hairpins;
+            currentTrackSvgPath = path;
+            drawnPoints = [];
+            document.getElementById('track-draw-path').setAttribute('d', path);
+        }
+
+        function clearTrackCanvas() {
+            drawnPoints = [];
+            currentTrackSvgPath = '';
+            document.getElementById('track-draw-path').setAttribute('d', '');
+        }
+
+        function initTrackSvgDrawer() {
+            const svg = document.getElementById('track-draw-svg');
+            const pathEl = document.getElementById('track-draw-path');
+            if (!svg || !pathEl) return;
+
+            const getSvgCoords = (clientX, clientY) => {
+                const rect = svg.getBoundingClientRect();
+                const x = Math.max(8, Math.min(312, Math.round(((clientX - rect.left) / rect.width) * 320)));
+                const y = Math.max(8, Math.min(132, Math.round(((clientY - rect.top) / rect.height) * 140)));
+                return { x, y };
+            };
+
+            const updateDrawnPath = () => {
+                if (drawnPoints.length === 0) return;
+                const d = drawnPoints.map((pt, idx) => `${idx === 0 ? 'M' : 'L'} ${pt.x} ${pt.y}`).join(' ');
+                currentTrackSvgPath = d;
+                pathEl.setAttribute('d', d);
+            };
+
+            const startDraw = (clientX, clientY) => {
+                isDrawingTrack = true;
+                drawnPoints = [getSvgCoords(clientX, clientY)];
+                updateDrawnPath();
+            };
+
+            const moveDraw = (clientX, clientY) => {
+                if (!isDrawingTrack) return;
+                const pt = getSvgCoords(clientX, clientY);
+                const last = drawnPoints[drawnPoints.length - 1];
+                if (!last || Math.hypot(pt.x - last.x, pt.y - last.y) >= 6) {
+                    drawnPoints.push(pt);
+                    updateDrawnPath();
+                }
+            };
+
+            const endDraw = () => { isDrawingTrack = false; };
+
+            svg.addEventListener('mousedown', (e) => startDraw(e.clientX, e.clientY));
+            window.addEventListener('mousemove', (e) => moveDraw(e.clientX, e.clientY));
+            window.addEventListener('mouseup', endDraw);
+
+            svg.addEventListener('touchstart', (e) => {
+                if (e.touches.length > 0) {
+                    e.preventDefault();
+                    startDraw(e.touches[0].clientX, e.touches[0].clientY);
+                }
+            }, { passive: false });
+            svg.addEventListener('touchmove', (e) => {
+                if (isDrawingTrack && e.touches.length > 0) {
+                    e.preventDefault();
+                    moveDraw(e.touches[0].clientX, e.touches[0].clientY);
+                }
+            }, { passive: false });
+            window.addEventListener('touchend', endDraw);
+        }
+
+        // ---------- РЕНДЕР КОМАНД И РЕДАКТОР КОМАНД ----------
         function countTeamTrackRecords(teamId) {
             let count = 0;
-            tracks.forEach(track => {
+            tracks.forEach(t => {
                 ['Вперёд', 'Назад'].forEach(dir => {
-                    const best = getBestRecordForTrack(track.id, dir);
+                    const best = getBestRecordForTrack(t.id, dir, 'all');
                     if (best && best.teamId === teamId) count++;
                 });
             });
@@ -1507,68 +1796,63 @@
 
         function renderTeams() {
             const grid = document.getElementById('teams-grid');
+            if (!grid) return;
+
             if (teams.length === 0) {
-                grid.innerHTML = '<div class="col-span-full text-center py-12 text-gray-500 font-mono text-sm">Команды ещё не добавлены.</div>';
+                grid.innerHTML = `<div class="col-span-full py-12 text-center bg-panelDark border border-borderTech rounded-2xl font-mono text-sm text-gray-400">Команды пока не добавлены.</div>`;
                 return;
             }
 
             grid.innerHTML = teams.map(team => {
                 const recordCount = countTeamTrackRecords(team.id);
-                const driversList = Array.isArray(team.drivers) ? team.drivers : [];
-
                 const adminBtns = isAdmin ? `
-                    <div class="flex items-center gap-1">
+                    <div class="flex items-center gap-1.5">
                         <button onclick="openTeamEditor('${escapeHtml(team.id)}')" class="p-1.5 rounded-lg bg-panelLight hover:bg-borderTech text-gray-300 hover:text-raceYellow transition" title="Редактировать команду">
                             <i class="fa-solid fa-pen text-xs"></i>
                         </button>
-                        <button onclick="confirmDeleteTeam('${escapeHtml(team.id)}')" class="p-1.5 rounded-lg bg-panelLight hover:bg-raceRed/20 text-gray-300 hover:text-raceRed transition" title="Удалить команду">
-                            <i class="fa-solid fa-trash-can text-xs"></i>
+                        <button onclick="deleteTeam('${escapeHtml(team.id)}')" class="p-1.5 rounded-lg bg-raceRed/15 hover:bg-raceRed/30 text-raceRed transition" title="Удалить команду">
+                            <i class="fa-solid fa-trash text-xs"></i>
                         </button>
                     </div>
                 ` : '';
 
-                const driversHtml = driversList.length > 0
-                    ? driversList.map(d => `
-                        <div class="flex items-center justify-between gap-2 bg-bgMain border border-borderTech rounded-xl px-3 py-2.5">
+                const driversHtml = team.drivers.length > 0
+                    ? team.drivers.map(d => `
+                        <div class="flex items-center justify-between gap-2 bg-bgMain border border-borderTech/70 rounded-xl px-3.5 py-2.5">
                             <div class="min-w-0">
                                 <div class="text-sm font-semibold text-white truncate">${escapeHtml(d.name)}</div>
                                 <div class="text-xs font-mono text-gray-400 truncate">${escapeHtml(d.car)}</div>
                             </div>
-                            ${d.role ? `<span class="shrink-0 px-2 py-0.5 rounded-md bg-panelLight border border-borderTech text-[11px] font-mono text-gray-300">${escapeHtml(d.role)}</span>` : ''}
+                            <span class="shrink-0 px-2.5 py-1 rounded-lg bg-panelLight border border-borderTech font-mono text-[11px] text-gray-300">${escapeHtml(d.role || 'Пилот')}</span>
                         </div>
                     `).join('')
-                    : `<div class="text-xs font-mono text-gray-500 py-2">Пилоты пока не указаны</div>`;
+                    : `<div class="text-xs font-mono text-gray-500 italic py-2">Состав пилотов не указан</div>`;
 
                 return `
-                    <div class="bg-panelDark border border-borderTech rounded-2xl overflow-hidden flex flex-col shadow-lg">
-                        <!-- Верхняя цветная полоса -->
-                        <div class="h-1.5 w-full" style="background:${escapeHtml(team.color)}"></div>
-
-                        <div class="p-5 flex-1 flex flex-col">
-                            <!-- Заголовок и тег -->
-                            <div class="flex items-start justify-between gap-2">
-                                <div>
-                                    <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-mono font-bold border mb-2" style="background:${escapeHtml(team.color)}18; border-color:${escapeHtml(team.color)}55; color:${escapeHtml(team.color)}">${escapeHtml(team.tag)}</span>
-                                    <h3 class="font-display text-xl text-white">${escapeHtml(team.name)}</h3>
+                    <div class="bg-panelDark border border-borderTech rounded-2xl overflow-hidden shadow-lg flex flex-col">
+                        <div class="h-1.5 w-full" style="background:${team.color}"></div>
+                        <div class="p-6 flex flex-col gap-5 flex-1">
+                            <div class="space-y-3">
+                                <div class="flex items-start justify-between gap-2">
+                                    <span class="inline-block px-2.5 py-1 rounded-lg font-mono text-xs font-bold border" style="color:${team.color}; border-color:${team.color}55; background:${team.color}18;">${escapeHtml(team.tag)}</span>
+                                    ${adminBtns}
                                 </div>
-                                ${adminBtns}
+                                <h3 class="font-display text-2xl text-white tracking-wide">${escapeHtml(team.name)}</h3>
+                                ${team.desc ? `<p class="text-sm text-gray-400 leading-relaxed">${escapeHtml(team.desc)}</p>` : ''}
                             </div>
 
-                            <!-- Описание -->
-                            <p class="text-xs text-gray-400 leading-relaxed mt-3">${escapeHtml(team.desc || 'Уличная гоночная команда.')}</p>
-
                             <!-- Плашка рекордов трасс -->
-                            <div class="mt-4 bg-bgMain/80 border border-borderTech rounded-xl px-4 py-3 flex items-center justify-between">
-                                <span class="text-xs font-mono text-gray-300 flex items-center gap-2">
+                            <div class="flex items-center justify-between bg-panelLight/70 border border-borderTech rounded-xl px-4 py-3">
+                                <span class="font-mono text-xs text-gray-300 flex items-center gap-2">
                                     <i class="fa-solid fa-trophy text-raceYellow"></i>
                                     <span>Рекордов трасс</span>
                                 </span>
-                                <span class="font-mono font-bold text-lg text-raceYellow">${recordCount}</span>
+                                <span class="font-mono text-lg font-bold text-raceYellow">${recordCount}</span>
                             </div>
 
-                            <!-- Состав пилотов (фиксированный отступ от плашки рекордов) -->
-                            <div class="mt-5">
-                                <div class="text-[11px] font-mono text-gray-400 uppercase tracking-wider mb-2">Состав пилотов</div>
+                            <!-- Состав пилотов (всегда фиксированный отступ от плашки выше) -->
+                            <div class="space-y-2.5">
+                                <div class="text-[11px] font-mono text-gray-500 uppercase tracking-wider">Состав пилотов</div>
                                 <div class="space-y-2">
                                     ${driversHtml}
                                 </div>
@@ -1579,48 +1863,126 @@
             }).join('');
         }
 
-        // ---------- ОБНОВЛЕНИЕ ВСЕГО UI ----------
-        function updateAdminUI() {
-            const loginBtn = document.getElementById('admin-login-btn');
-            const adminHeader = document.getElementById('admin-controls-header');
-            const btnManageClasses = document.getElementById('btn-manage-classes');
-            const btnAddTrack = document.getElementById('btn-add-track');
-            const btnAddTeam = document.getElementById('btn-add-team');
-
-            if (isAdmin) {
-                loginBtn.classList.add('hidden');
-                loginBtn.classList.remove('flex');
-
-                adminHeader.classList.remove('hidden');
-                adminHeader.classList.add('flex');
-
-                btnManageClasses.classList.remove('hidden');
-                btnManageClasses.classList.add('flex');
-
-                btnAddTrack.classList.remove('hidden');
-                btnAddTrack.classList.add('flex');
-
-                btnAddTeam.classList.remove('hidden');
-                btnAddTeam.classList.add('flex');
-            } else {
-                loginBtn.classList.remove('hidden');
-                loginBtn.classList.add('flex');
-
-                adminHeader.classList.add('hidden');
-                adminHeader.classList.remove('flex');
-
-                btnManageClasses.classList.add('hidden');
-                btnManageClasses.classList.remove('flex');
-
-                btnAddTrack.classList.add('hidden');
-                btnAddTrack.classList.remove('flex');
-
-                btnAddTeam.classList.add('hidden');
-                btnAddTeam.classList.remove('flex');
-            }
+        function setTeamColor(hex) {
+            document.getElementById('team-color').value = sanitizeColor(hex, '#ff2a2a');
         }
 
-        function refreshAllUI() {
+        function addDriverRow(name = '', car = '', role = '') {
+            const container = document.getElementById('team-drivers-container');
+            if (!container) return;
+            const row = document.createElement('div');
+            row.className = 'driver-row grid grid-cols-1 sm:grid-cols-12 gap-2 items-center bg-bgMain p-2.5 rounded-xl border border-borderTech';
+            row.innerHTML = `
+                <input type="text" class="driver-name sm:col-span-4 bg-panelDark border border-borderTech rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-raceYellow" placeholder="Имя пилота" value="${escapeHtml(name)}">
+                <input type="text" class="driver-car sm:col-span-5 bg-panelDark border border-borderTech rounded-lg px-2.5 py-1.5 text-xs font-mono text-white focus:outline-none focus:border-raceYellow" placeholder="Автомобиль" value="${escapeHtml(car)}">
+                <div class="sm:col-span-3 flex items-center gap-1.5">
+                    <input type="text" class="driver-role w-full bg-panelDark border border-borderTech rounded-lg px-2.5 py-1.5 text-xs font-mono text-white focus:outline-none focus:border-raceYellow" placeholder="Роль" value="${escapeHtml(role)}">
+                    <button type="button" onclick="this.closest('.driver-row').remove()" class="p-1.5 rounded-lg bg-raceRed/15 hover:bg-raceRed/30 text-raceRed shrink-0" title="Убрать пилота">
+                        <i class="fa-solid fa-xmark text-xs"></i>
+                    </button>
+                </div>
+            `;
+            container.appendChild(row);
+        }
+
+        function openTeamEditor(teamId = null) {
+            if (!isAdmin) return;
+            const titleEl = document.getElementById('team-editor-title');
+            const editIdEl = document.getElementById('team-edit-id');
+            const driversContainer = document.getElementById('team-drivers-container');
+            driversContainer.innerHTML = '';
+
+            if (teamId) {
+                const team = teams.find(t => t.id === teamId);
+                if (!team) return;
+                titleEl.innerHTML = '<i class="fa-solid fa-pen text-raceYellow"></i><span>РЕДАКТИРОВАТЬ КОМАНДУ</span>';
+                editIdEl.value = team.id;
+                document.getElementById('team-name').value = team.name;
+                document.getElementById('team-tag').value = team.tag;
+                document.getElementById('team-color').value = sanitizeColor(team.color, '#ff2a2a');
+                document.getElementById('team-desc').value = team.desc || '';
+                if (team.drivers.length > 0) {
+                    team.drivers.forEach(d => addDriverRow(d.name, d.car, d.role));
+                } else {
+                    addDriverRow();
+                }
+            } else {
+                titleEl.innerHTML = '<i class="fa-solid fa-users text-raceYellow"></i><span>НОВАЯ КОМАНДА</span>';
+                editIdEl.value = '';
+                document.getElementById('team-form').reset();
+                document.getElementById('team-color').value = '#ff2a2a';
+                addDriverRow();
+            }
+            openModal('modal-team-editor');
+        }
+
+        function deleteTeam(teamId) {
+            if (!isAdmin) return;
+            const team = teams.find(t => t.id === teamId);
+            if (!team) return;
+            requestConfirm(`Удалить команду «${team.name}»?`, () => {
+                teams = teams.filter(t => t.id !== teamId);
+                records = records.map(r => r.teamId === teamId ? { ...r, teamId: '' } : r);
+                saveAllData();
+                renderAll();
+                showToast('Команда удалена', 'info');
+            });
+        }
+
+        // ---------- УПРАВЛЕНИЕ КЛАССАМИ АВТО (АДМИН) ----------
+        function setClassColor(hex) {
+            document.getElementById('class-color-input').value = sanitizeColor(hex, '#f5c518');
+        }
+
+        function openClassesModal() {
+            if (!isAdmin) return;
+            renderClassesAdminList();
+            openModal('modal-classes-editor');
+        }
+
+        function renderClassesAdminList() {
+            const listEl = document.getElementById('classes-admin-list');
+            if (!listEl) return;
+
+            if (carClasses.length === 0) {
+                listEl.innerHTML = `<div class="text-xs font-mono text-gray-500 text-center py-4">Классы ещё не созданы</div>`;
+                return;
+            }
+
+            listEl.innerHTML = carClasses.map(c => `
+                <div class="flex items-center justify-between bg-bgMain border border-borderTech rounded-xl px-3.5 py-2.5">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="w-3 h-3 rounded-full shrink-0" style="background:${c.color}"></span>
+                        <span class="font-mono text-xs font-bold text-white truncate">${escapeHtml(c.name)}</span>
+                    </div>
+                    <button type="button" onclick="deleteCarClass('${escapeHtml(c.id)}')" class="p-1.5 rounded-lg bg-raceRed/15 hover:bg-raceRed/30 text-raceRed transition" title="Удалить класс">
+                        <i class="fa-solid fa-trash text-xs"></i>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function deleteCarClass(classId) {
+            if (!isAdmin) return;
+            if (carClasses.length <= 1) {
+                showToast('Должен остаться хотя бы один класс авто', 'error');
+                return;
+            }
+            const cls = carClasses.find(c => c.id === classId);
+            if (!cls) return;
+            requestConfirm(`Удалить класс «${cls.name}»?`, () => {
+                carClasses = carClasses.filter(c => c.id !== classId);
+                const fallbackId = carClasses[0].id;
+                records = records.map(r => r.classId === classId ? { ...r, classId: fallbackId } : r);
+                saveAllData();
+                renderClassesAdminList();
+                renderAll();
+                showToast('Класс удалён', 'info');
+            });
+        }
+
+        // ---------- ОБЩИЙ РЕНДЕР ----------
+        function renderAll() {
             populateSelects();
             updateAdminUI();
             renderRecords();
@@ -1631,433 +1993,216 @@
             }
         }
 
-        window.openAdminLoginModal = function() {
-            document.getElementById('admin-password-input').value = '';
-            openModal('modal-admin-login');
-            setTimeout(() => document.getElementById('admin-password-input').focus(), 50);
-        };
-
-        document.getElementById('admin-login-form').addEventListener('submit', (e) => {
-            e.preventDefault();
-            const entered = document.getElementById('admin-password-input').value;
-            if (entered === adminPassword) {
-                isAdmin = true;
-                closeModal('modal-admin-login');
-                refreshAllUI();
-                showToast('Режим администратора активирован');
-            } else {
-                showToast('Неверный пароль администратора', true);
-            }
-        });
-
-        window.logoutAdmin = function() {
-            isAdmin = false;
-            refreshAllUI();
-            showToast('Вы вышли из режима администратора');
-        };
-
-        document.getElementById('change-password-form').addEventListener('submit', (e) => {
-            e.preventDefault();
-            if (!isAdmin) return;
-            const newPass = document.getElementById('new-admin-password').value.trim();
-            if (newPass.length < 4) {
-                showToast('Пароль должен быть не короче 4 символов', true);
-                return;
-            }
-            adminPassword = newPass;
-            document.getElementById('new-admin-password').value = '';
-            persistState();
-            showToast('Пароль администратора обновлён');
-        });
-
-        window.resetDatabaseToDefaults = function() {
-            if (!isAdmin) return;
-            tracks = structuredClone(DEFAULT_TRACKS);
-            teams = structuredClone(DEFAULT_TEAMS);
-            carClasses = structuredClone(DEFAULT_CAR_CLASSES);
-            records = structuredClone(DEFAULT_RECORDS);
-            persistState();
-            closeModal('modal-admin-settings');
-            refreshAllUI();
-            showToast('База данных сброшена к исходным значениям');
-        };
-
-        // ---------- ДОБАВЛЕНИЕ И УДАЛЕНИЕ ЗАЕЗДОВ ----------
-        window.openAddRecordModal = function() {
-            populateSelects();
-            document.getElementById('add-record-form').reset();
-            openModal('modal-add-record');
-        };
-
-        document.getElementById('add-record-form').addEventListener('submit', (e) => {
-            e.preventDefault();
-            const driver = sanitizeInput(document.getElementById('input-driver').value, 80).trim();
-            const teamId = document.getElementById('input-team').value;
-            const car = sanitizeInput(document.getElementById('input-car').value, 100).trim();
-            const classId = document.getElementById('input-class').value;
-            const trackId = document.getElementById('input-track').value;
-            const direction = document.getElementById('input-direction').value;
-            const weather = document.getElementById('input-weather').value;
-            const timeStr = sanitizeInput(document.getElementById('input-time').value, 16).trim();
-
-            if (!driver || !car) {
-                showToast('Заполните имя пилота и автомобиль без HTML-тегов', true);
-                return;
-            }
-
-            if (!classId) {
-                showToast('Необходимо выбрать класс автомобиля', true);
-                return;
-            }
-
-            if (!/^\d{1,2}:\d{2}\.\d{3}$/.test(timeStr)) {
-                showToast('Формат времени должен быть ММ:СС.ммм (например 03:11.420)', true);
-                return;
-            }
-
-            const newRecord = {
-                id: Date.now(),
-                driver,
-                teamId,
-                car,
-                classId,
-                trackId,
-                direction,
-                weather,
-                timeStr
-            };
-
-            records.push(newRecord);
-            persistState();
-            closeModal('modal-add-record');
-            refreshAllUI();
-            showToast(`Заезд ${driver} (${timeStr}) добавлен!`);
-        });
-
-        window.confirmDeleteRecord = function(recordId) {
-            if (!isAdmin) return;
-            requestConfirm('Удалить выбранный заезд из таблицы рекордов?', () => {
-                records = records.filter(r => r.id !== recordId);
-                persistState();
-                refreshAllUI();
-                showToast('Заезд удалён');
-            });
-        };
-
-        // ---------- УПРАВЛЕНИЕ КЛАССАМИ АВТО (АДМИН) ----------
-        window.setClassColor = function(hex) {
-            document.getElementById('class-color-input').value = hex;
-        };
-
-        function renderClassesList() {
-            const list = document.getElementById('classes-admin-list');
-            if (!list) return;
-            if (carClasses.length === 0) {
-                list.innerHTML = '<p class="text-xs font-mono text-gray-500 text-center py-3">Классы ещё не созданы</p>';
-                return;
-            }
-            list.innerHTML = carClasses.map(c => `
-                <div class="flex items-center justify-between gap-2 bg-bgMain border border-borderTech rounded-lg px-3 py-2">
-                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-mono font-bold border" style="background:${escapeHtml(c.color)}18; border-color:${escapeHtml(c.color)}55; color:${escapeHtml(c.color)}">${escapeHtml(c.name)}</span>
-                    <button type="button" onclick="confirmDeleteClass('${escapeHtml(c.id)}')" class="p-1.5 rounded-lg text-gray-400 hover:text-raceRed hover:bg-raceRed/15 transition" title="Удалить класс">
-                        <i class="fa-solid fa-trash-can text-xs"></i>
-                    </button>
-                </div>
-            `).join('');
-        }
-
-        window.openClassesModal = function() {
-            if (!isAdmin) return;
-            document.getElementById('add-class-form').reset();
-            document.getElementById('class-color-input').value = '#f5c518';
-            renderClassesList();
-            openModal('modal-classes-editor');
-        };
-
-        document.getElementById('add-class-form').addEventListener('submit', (e) => {
-            e.preventDefault();
-            if (!isAdmin) return;
-            const name = sanitizeInput(document.getElementById('class-name-input').value, 24).trim();
-            const color = sanitizeColor(document.getElementById('class-color-input').value, '#f5c518');
-            if (!name) {
-                showToast('Введите корректное название класса', true);
-                return;
-            }
-
-            if (carClasses.some(c => c.name.toLowerCase() === name.toLowerCase())) {
-                showToast('Такой класс авто уже существует', true);
-                return;
-            }
-
-            carClasses.push({
-                id: 'class-' + Date.now(),
-                name,
-                color
+        // ---------- ОБРАБОТЧИКИ ФОРМ ----------
+        function bindFormHandlers() {
+            // Подтверждение действия
+            document.getElementById('confirm-ok-btn')?.addEventListener('click', () => {
+                const action = pendingConfirmAction;
+                pendingConfirmAction = null;
+                closeModal('modal-confirm');
+                if (typeof action === 'function') action();
             });
 
-            document.getElementById('class-name-input').value = '';
-            persistState();
-            renderClassesList();
-            refreshAllUI();
-            showToast(`Класс «${name}» создан`);
-        });
-
-        window.confirmDeleteClass = function(classId) {
-            if (!isAdmin) return;
-            const cls = carClasses.find(c => c.id === classId);
-            if (!cls) return;
-            requestConfirm(`Удалить класс «${cls.name}»? У заездов с этим классом поле станет пустым.`, () => {
-                carClasses = carClasses.filter(c => c.id !== classId);
-                persistState();
-                renderClassesList();
-                refreshAllUI();
-                showToast('Класс авто удалён');
-            });
-        };
-
-        // ---------- РЕДАКТОР ТРАСС (АДМИН) + SVG-ХОЛСТ ----------
-        let currentTrackSvgPath = TRACK_PRESETS.hairpins;
-        let isDrawingTrack = false;
-        let drawPoints = [];
-
-        const drawSvg = document.getElementById('track-draw-svg');
-        const drawPathEl = document.getElementById('track-draw-path');
-
-        function setTrackPath(d) {
-            currentTrackSvgPath = d;
-            drawPathEl.setAttribute('d', d);
-        }
-
-        function getSvgCoords(evt) {
-            const rect = drawSvg.getBoundingClientRect();
-            const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
-            const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
-            const x = Math.round(((clientX - rect.left) / rect.width) * 320);
-            const y = Math.round(((clientY - rect.top) / rect.height) * 140);
-            return { x: Math.max(8, Math.min(312, x)), y: Math.max(8, Math.min(132, y)) };
-        }
-
-        function startDraw(evt) {
-            evt.preventDefault();
-            isDrawingTrack = true;
-            const pt = getSvgCoords(evt);
-            drawPoints = [pt];
-            setTrackPath(`M ${pt.x} ${pt.y}`);
-        }
-
-        function moveDraw(evt) {
-            if (!isDrawingTrack) return;
-            evt.preventDefault();
-            const pt = getSvgCoords(evt);
-            const last = drawPoints[drawPoints.length - 1];
-            if (Math.hypot(pt.x - last.x, pt.y - last.y) > 4) {
-                drawPoints.push(pt);
-                const d = drawPoints.map((p, i) => (i === 0 ? `M ${p.x} ${p.y}` : `L ${p.x} ${p.y}`)).join(' ');
-                setTrackPath(d);
-            }
-        }
-
-        function endDraw() {
-            isDrawingTrack = false;
-        }
-
-        drawSvg.addEventListener('mousedown', startDraw);
-        drawSvg.addEventListener('mousemove', moveDraw);
-        window.addEventListener('mouseup', endDraw);
-        drawSvg.addEventListener('touchstart', startDraw, { passive: false });
-        drawSvg.addEventListener('touchmove', moveDraw, { passive: false });
-        window.addEventListener('touchend', endDraw);
-
-        window.applyTrackPreset = function(key) {
-            if (TRACK_PRESETS[key]) setTrackPath(TRACK_PRESETS[key]);
-        };
-
-        window.clearTrackCanvas = function() {
-            drawPoints = [];
-            setTrackPath('');
-        };
-
-        window.openTrackEditor = function(trackId = null) {
-            if (!isAdmin) return;
-            const form = document.getElementById('track-form');
-            form.reset();
-            const titleEl = document.getElementById('track-editor-title').querySelector('span');
-
-            if (trackId) {
-                const track = tracks.find(t => t.id === trackId);
-                if (!track) return;
-                titleEl.textContent = 'РЕДАКТИРОВАТЬ ТРАССУ';
-                document.getElementById('track-edit-id').value = track.id;
-                document.getElementById('track-name').value = track.name;
-                document.getElementById('track-jp').value = track.jp || '';
-                document.getElementById('track-length').value = track.length;
-                document.getElementById('track-turns').value = track.turns || 20;
-                setTrackPath(track.svgPath || TRACK_PRESETS.hairpins);
-            } else {
-                titleEl.textContent = 'НОВАЯ ТРАССА';
-                document.getElementById('track-edit-id').value = '';
-                setTrackPath(TRACK_PRESETS.hairpins);
-            }
-            openModal('modal-track-editor');
-        };
-
-        document.getElementById('track-form').addEventListener('submit', (e) => {
-            e.preventDefault();
-            if (!isAdmin) return;
-            const editId = document.getElementById('track-edit-id').value;
-            const name = sanitizeInput(document.getElementById('track-name').value, 80).trim();
-            const length = sanitizeInput(document.getElementById('track-length').value, 32).trim();
-            if (!name || !length) {
-                showToast('Введите корректное название и длину трассы', true);
-                return;
-            }
-            const trackData = {
-                id: editId ? sanitizeId(editId, 'track') : 'track-' + Date.now(),
-                name,
-                jp: sanitizeInput(document.getElementById('track-jp').value, 80).trim(),
-                length,
-                turns: Math.max(1, Math.min(200, parseInt(document.getElementById('track-turns').value, 10) || 20)),
-                svgPath: sanitizeSvgPath(currentTrackSvgPath)
-            };
-
-            if (editId) {
-                const idx = tracks.findIndex(t => t.id === editId);
-                if (idx !== -1) tracks[idx] = trackData;
-                showToast(`Трасса «${trackData.name}» обновлена`);
-            } else {
-                tracks.push(trackData);
-                showToast(`Трасса «${trackData.name}» создана`);
-            }
-
-            persistState();
-            closeModal('modal-track-editor');
-            refreshAllUI();
-        });
-
-        window.confirmDeleteTrack = function(trackId) {
-            if (!isAdmin) return;
-            const track = tracks.find(t => t.id === trackId);
-            if (!track) return;
-            requestConfirm(`Удалить трассу «${track.name}»? Существующие рекорды останутся в таблице.`, () => {
-                tracks = tracks.filter(t => t.id !== trackId);
-                persistState();
-                refreshAllUI();
-                showToast('Трасса удалена');
-            });
-        };
-
-        // ---------- РЕДАКТОР КОМАНД (АДМИН) ----------
-        window.setTeamColor = function(hex) {
-            document.getElementById('team-color').value = hex;
-        };
-
-        window.addDriverRow = function(driver = { name: '', car: '', role: '' }) {
-            const container = document.getElementById('team-drivers-container');
-            const row = document.createElement('div');
-            row.className = 'driver-row grid grid-cols-1 sm:grid-cols-12 gap-2 bg-bgMain border border-borderTech rounded-xl p-2.5';
-            row.innerHTML = `
-                <input type="text" placeholder="Имя пилота" value="${escapeHtml(driver.name)}" class="driver-name sm:col-span-4 bg-panelDark border border-borderTech rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-raceYellow">
-                <input type="text" placeholder="Автомобиль" value="${escapeHtml(driver.car)}" class="driver-car sm:col-span-5 bg-panelDark border border-borderTech rounded-lg px-2.5 py-1.5 text-xs font-mono text-white focus:outline-none focus:border-raceYellow">
-                <div class="sm:col-span-3 flex gap-1.5">
-                    <input type="text" placeholder="Роль" value="${escapeHtml(driver.role)}" class="driver-role w-full bg-panelDark border border-borderTech rounded-lg px-2 py-1.5 text-xs font-mono text-white focus:outline-none focus:border-raceYellow">
-                    <button type="button" onclick="this.closest('.driver-row').remove()" class="px-2 rounded-lg text-gray-400 hover:text-raceRed hover:bg-raceRed/15 transition" title="Удалить">
-                        <i class="fa-solid fa-xmark text-xs"></i>
-                    </button>
-                </div>
-            `;
-            container.appendChild(row);
-        };
-
-        window.openTeamEditor = function(teamId = null) {
-            if (!isAdmin) return;
-            const form = document.getElementById('team-form');
-            form.reset();
-            const container = document.getElementById('team-drivers-container');
-            container.innerHTML = '';
-            const titleEl = document.getElementById('team-editor-title').querySelector('span');
-
-            if (teamId) {
-                const team = teams.find(t => t.id === teamId);
-                if (!team) return;
-                titleEl.textContent = 'РЕДАКТИРОВАТЬ КОМАНДУ';
-                document.getElementById('team-edit-id').value = team.id;
-                document.getElementById('team-name').value = team.name;
-                document.getElementById('team-tag').value = team.tag;
-                document.getElementById('team-color').value = team.color || '#ff2a2a';
-                document.getElementById('team-desc').value = team.desc || '';
-                if (Array.isArray(team.drivers) && team.drivers.length > 0) {
-                    team.drivers.forEach(d => addDriverRow(d));
+            // Вход администратора
+            document.getElementById('admin-login-form')?.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const input = document.getElementById('admin-password-input').value;
+                if (input === adminPassword) {
+                    isAdmin = true;
+                    closeModal('modal-admin-login');
+                    updateAdminUI();
+                    renderAll();
+                    showToast('Режим администратора активирован', 'success');
                 } else {
-                    addDriverRow();
+                    showToast('Неверный пароль администратора', 'error');
                 }
-            } else {
-                titleEl.textContent = 'НОВАЯ КОМАНДА';
-                document.getElementById('team-edit-id').value = '';
-                document.getElementById('team-color').value = '#ff2a2a';
-                addDriverRow();
-            }
-            openModal('modal-team-editor');
-        };
-
-        document.getElementById('team-form').addEventListener('submit', (e) => {
-            e.preventDefault();
-            if (!isAdmin) return;
-            const editId = document.getElementById('team-edit-id').value;
-
-            const drivers = [];
-            document.querySelectorAll('#team-drivers-container .driver-row').forEach(row => {
-                const name = sanitizeInput(row.querySelector('.driver-name').value, 80).trim();
-                const car = sanitizeInput(row.querySelector('.driver-car').value, 100).trim();
-                const role = sanitizeInput(row.querySelector('.driver-role').value, 40).trim();
-                if (name) drivers.push({ name, car, role });
             });
 
-            const name = sanitizeInput(document.getElementById('team-name').value, 80).trim();
-            const tag = sanitizeInput(document.getElementById('team-tag').value, 8).trim().toUpperCase();
-            if (!name || !tag) {
-                showToast('Введите корректное название и тег команды', true);
-                return;
-            }
+            // Смена пароля администратора
+            document.getElementById('change-password-form')?.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const newPass = document.getElementById('new-admin-password').value.trim();
+                if (newPass.length < 4) {
+                    showToast('Пароль должен быть не короче 4 символов', 'error');
+                    return;
+                }
+                adminPassword = newPass;
+                document.getElementById('new-admin-password').value = '';
+                saveAllData();
+                showToast('Пароль администратора обновлён', 'success');
+            });
 
-            const teamData = {
-                id: editId ? sanitizeId(editId, 'team') : 'team-' + Date.now(),
-                name,
-                tag,
-                color: sanitizeColor(document.getElementById('team-color').value, '#ff2a2a'),
-                desc: sanitizeInput(document.getElementById('team-desc').value, 300).trim(),
-                drivers
-            };
+            // Добавление заезда
+            document.getElementById('add-record-form')?.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const driver = sanitizeText(document.getElementById('input-driver').value, 60);
+                const teamId = sanitizeId(document.getElementById('input-team').value, '');
+                const car = sanitizeText(document.getElementById('input-car').value, 70);
+                const classId = sanitizeId(document.getElementById('input-class').value, '');
+                const trackId = sanitizeId(document.getElementById('input-track').value, '');
+                const direction = document.getElementById('input-direction').value;
+                const weather = document.getElementById('input-weather').value;
+                const timeStr = sanitizeText(document.getElementById('input-time').value, 16);
 
-            if (editId) {
-                const idx = teams.findIndex(t => t.id === editId);
-                if (idx !== -1) teams[idx] = teamData;
-                showToast(`Команда «${teamData.name}» обновлена`);
-            } else {
-                teams.push(teamData);
-                showToast(`Команда «${teamData.name}» создана`);
-            }
+                if (!driver || !car) {
+                    showToast('Заполните имя пилота и автомобиль', 'error');
+                    return;
+                }
+                if (!classId || !carClasses.some(c => c.id === classId)) {
+                    showToast('Выберите класс автомобиля', 'error');
+                    return;
+                }
+                if (!isValidTimeFormat(timeStr)) {
+                    showToast('Неверный формат времени. Пример: 03:11.420', 'error');
+                    return;
+                }
 
-            persistState();
-            closeModal('modal-team-editor');
-            refreshAllUI();
+                records.push({
+                    id: Date.now(),
+                    driver,
+                    teamId: teams.some(t => t.id === teamId) ? teamId : '',
+                    car,
+                    classId,
+                    trackId,
+                    direction: direction === 'Назад' ? 'Назад' : 'Вперёд',
+                    weather: ['Сухо', 'Дождь', 'Снег'].includes(weather) ? weather : 'Сухо',
+                    timeStr
+                });
+
+                closeModal('modal-add-record');
+                saveAllData();
+                renderAll();
+                showToast('Заезд добавлен в таблицу рекордов', 'success');
+            });
+
+            // Создание/редактирование трассы
+            document.getElementById('track-form')?.addEventListener('submit', (e) => {
+                e.preventDefault();
+                if (!isAdmin) return;
+                const editId = document.getElementById('track-edit-id').value;
+                const name = sanitizeText(document.getElementById('track-name').value, 60);
+                const jp = sanitizeText(document.getElementById('track-jp').value, 60);
+                const length = sanitizeText(document.getElementById('track-length').value, 20);
+                const turns = Math.max(1, Math.min(200, Number(document.getElementById('track-turns').value) || 20));
+                const svgPath = sanitizeSvgPath(currentTrackSvgPath);
+
+                if (!name || !length) {
+                    showToast('Укажите название и длину трассы', 'error');
+                    return;
+                }
+
+                if (editId) {
+                    tracks = tracks.map(t => t.id === editId ? { ...t, name, jp, length, turns, svgPath } : t);
+                    showToast('Трасса обновлена', 'success');
+                } else {
+                    const id = sanitizeId(name.toLowerCase().replace(/[^a-z0-9]+/g, '-'), 'track') + '-' + Date.now().toString().slice(-4);
+                    tracks.push({ id, name, jp, length, turns, svgPath });
+                    showToast('Новая трасса создана', 'success');
+                }
+
+                closeModal('modal-track-editor');
+                saveAllData();
+                renderAll();
+            });
+
+            // Создание/редактирование команды
+            document.getElementById('team-form')?.addEventListener('submit', (e) => {
+                e.preventDefault();
+                if (!isAdmin) return;
+                const editId = document.getElementById('team-edit-id').value;
+                const name = sanitizeText(document.getElementById('team-name').value, 60);
+                const tag = sanitizeText(document.getElementById('team-tag').value, 8).toUpperCase();
+                const color = sanitizeColor(document.getElementById('team-color').value, '#ff2a2a');
+                const desc = sanitizeText(document.getElementById('team-desc').value, 220);
+
+                const driverRows = [...document.querySelectorAll('#team-drivers-container .driver-row')];
+                const drivers = driverRows.map(row => ({
+                    name: sanitizeText(row.querySelector('.driver-name')?.value, 50),
+                    car: sanitizeText(row.querySelector('.driver-car')?.value, 60),
+                    role: sanitizeText(row.querySelector('.driver-role')?.value, 24) || 'Пилот'
+                })).filter(d => d.name);
+
+                if (!name || !tag) {
+                    showToast('Укажите название и тег команды', 'error');
+                    return;
+                }
+
+                if (editId) {
+                    teams = teams.map(t => t.id === editId ? { ...t, name, tag, color, desc, drivers } : t);
+                    showToast('Команда обновлена', 'success');
+                } else {
+                    const id = sanitizeId(tag.toLowerCase(), 'team') + '-' + Date.now().toString().slice(-4);
+                    teams.push({ id, name, tag, color, desc, drivers });
+                    showToast('Новая команда создана', 'success');
+                }
+
+                closeModal('modal-team-editor');
+                saveAllData();
+                renderAll();
+            });
+
+            // Добавление класса авто
+            document.getElementById('add-class-form')?.addEventListener('submit', (e) => {
+                e.preventDefault();
+                if (!isAdmin) return;
+                const name = sanitizeText(document.getElementById('class-name-input').value, 24);
+                const color = sanitizeColor(document.getElementById('class-color-input').value, '#f5c518');
+
+                if (!name) {
+                    showToast('Введите название класса', 'error');
+                    return;
+                }
+                if (carClasses.some(c => c.name.toLowerCase() === name.toLowerCase())) {
+                    showToast('Такой класс уже существует', 'error');
+                    return;
+                }
+
+                const id = sanitizeId('class-' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-'), 'class') + '-' + Date.now().toString().slice(-3);
+                carClasses.push({ id, name, color });
+                document.getElementById('class-name-input').value = '';
+                saveAllData();
+                renderClassesAdminList();
+                renderAll();
+                showToast(`Класс «${name}» добавлен`, 'success');
+            });
+        }
+
+        // ---------- ЭКСПОРТ ФУНКЦИЙ В GLOBAL (WINDOW) ----------
+        Object.assign(window, {
+            switchTab,
+            openModal,
+            closeModal,
+            openAdminLoginModal,
+            logoutAdmin,
+            openClassesModal,
+            openAddRecordModal,
+            renderRecords,
+            renderTracks,
+            resetFilters,
+            openTrackEditor,
+            deleteTrack,
+            openTeamEditor,
+            deleteTeam,
+            deleteCarClass,
+            requestConfirm,
+            resetDatabaseToDefaults,
+            setClassColor,
+            applyTrackPreset,
+            clearTrackCanvas,
+            setTeamColor,
+            addDriverRow,
+            openTrackDetails,
+            setTrackDetailsDir,
+            setTrackDetailsClass,
+            deleteRecord
         });
 
-        window.confirmDeleteTeam = function(teamId) {
-            if (!isAdmin) return;
-            const team = teams.find(t => t.id === teamId);
-            if (!team) return;
-            requestConfirm(`Удалить команду «${team.name}»?`, () => {
-                teams = teams.filter(t => t.id !== teamId);
-                persistState();
-                refreshAllUI();
-                showToast('Команда удалена');
-            });
-        };
-
-        // ---------- ИНИЦИАЛИЗАЦИЯ ----------
-        initInputSecurityGuard();
+        // ---------- ИНИЦИАЛИЗАЦИЯ ПРИ ЗАГРУЗКЕ ----------
+        loadLocalState();
+        attachInputSecurityGuards();
+        initTrackSvgDrawer();
+        bindFormHandlers();
         switchTab('records');
-        refreshAllUI();
         initCloudSync();
     </script>
 </body>
