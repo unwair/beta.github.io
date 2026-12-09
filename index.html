@@ -318,7 +318,7 @@
     <div id="modal-add-record" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4 overflow-y-auto">
         <div class="bg-panelDark border border-borderTech rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl my-auto">
             <div class="flex items-center justify-between px-6 py-4 bg-panelLight border-b border-borderTech">
-                <h2 class="font-display text-lg text-white flex items-center gap-2">
+                <h2 id="record-modal-title" class="font-display text-lg text-white flex items-center gap-2">
                     <i class="fa-solid fa-stopwatch text-raceRed"></i>
                     <span>НОВЫЙ ЗАЕЗД</span>
                 </h2>
@@ -327,6 +327,7 @@
                 </button>
             </div>
             <form id="add-record-form" class="p-6 space-y-4">
+                <input type="hidden" id="record-edit-id">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label class="block text-xs font-mono text-gray-400 uppercase mb-1">Пилот *</label>
@@ -380,7 +381,7 @@
 
                 <div class="flex justify-end gap-3 pt-2">
                     <button type="button" onclick="closeModal('modal-add-record')" class="px-4 py-2.5 rounded-xl bg-panelLight hover:bg-borderTech text-xs font-mono text-gray-300 transition">Отмена</button>
-                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-raceRed hover:bg-red-600 text-xs font-mono font-bold text-white shadow-lg shadow-raceRed/25 transition">Сохранить время</button>
+                    <button id="record-submit-btn" type="submit" class="px-5 py-2.5 rounded-xl bg-raceRed hover:bg-red-600 text-xs font-mono font-bold text-white shadow-lg shadow-raceRed/25 transition">Сохранить время</button>
                 </div>
             </form>
         </div>
@@ -1444,9 +1445,14 @@
                 const trackName = track ? track.name : 'Неизвестная трасса';
                 const adminCell = isAdmin
                     ? `<td class="py-3.5 px-4 text-center">
-                        <button onclick="deleteRecord('${escapeHtml(rec.id)}')" class="p-1.5 rounded-lg bg-raceRed/15 hover:bg-raceRed/30 text-raceRed transition" title="Удалить заезд">
-                            <i class="fa-solid fa-trash text-xs"></i>
-                        </button>
+                        <div class="inline-flex items-center justify-center gap-1.5">
+                            <button onclick="openEditRecordModal('${escapeHtml(rec.id)}')" class="p-1.5 rounded-lg bg-panelLight hover:bg-borderTech text-gray-300 hover:text-raceYellow transition" title="Редактировать заезд">
+                                <i class="fa-solid fa-pen text-xs"></i>
+                            </button>
+                            <button onclick="deleteRecord('${escapeHtml(rec.id)}')" class="p-1.5 rounded-lg bg-raceRed/15 hover:bg-raceRed/30 text-raceRed transition" title="Удалить заезд">
+                                <i class="fa-solid fa-trash text-xs"></i>
+                            </button>
+                        </div>
                        </td>`
                     : '';
 
@@ -1686,25 +1692,28 @@
                 return `
                     <div class="bg-panelDark border border-borderTech rounded-2xl overflow-hidden shadow-lg flex flex-col">
                         <div class="h-1.5 w-full" style="background:${escapeHtml(team.color)}"></div>
-                        <div class="p-5 flex-1 flex flex-col gap-4">
-                            <div class="flex items-start justify-between gap-2">
-                                <div>
-                                    <div class="flex items-center gap-2">
-                                        <span class="px-2 py-0.5 rounded text-[11px] font-mono font-bold border" style="background:${team.color}20; border-color:${team.color}66; color:${team.color}">${escapeHtml(team.tag)}</span>
-                                        <span class="text-xs font-mono text-raceYellow flex items-center gap-1" title="Действующих рекордов трасс">
-                                            <i class="fa-solid fa-crown text-[11px]"></i> ${crowns}
-                                        </span>
+                        <div class="p-5 flex-1 flex flex-col justify-between gap-4">
+                            <div class="space-y-3">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div class="min-w-0">
+                                        <div class="flex items-center gap-2 flex-wrap">
+                                            <span class="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold border" style="background:${escapeHtml(team.color)}20; border-color:${escapeHtml(team.color)}66; color:${escapeHtml(team.color)}">${escapeHtml(team.tag)}</span>
+                                            <span class="px-2 py-0.5 rounded-md bg-bgMain border border-borderTech text-[10px] font-mono text-raceYellow">
+                                                <i class="fa-solid fa-crown mr-1"></i>Рекордов: ${crowns}
+                                            </span>
+                                        </div>
+                                        <h3 class="font-display text-lg text-white mt-2 truncate">${escapeHtml(team.name)}</h3>
                                     </div>
-                                    <h3 class="font-display text-lg text-white mt-1.5">${escapeHtml(team.name)}</h3>
+                                    ${adminBtns}
                                 </div>
-                                ${adminBtns}
+                                ${team.desc ? `<p class="text-xs text-gray-400 leading-relaxed">${escapeHtml(team.desc)}</p>` : ''}
                             </div>
 
-                            ${team.desc ? `<p class="text-xs text-gray-400 leading-relaxed">${escapeHtml(team.desc)}</p>` : ''}
-
-                            <div class="space-y-2 mt-auto pt-2 border-t border-borderTech/70">
+                            <div class="space-y-2 pt-3 border-t border-borderTech/70">
                                 <div class="text-[10px] font-mono text-gray-500 uppercase tracking-wider">Состав пилотов</div>
-                                ${driversHtml}
+                                <div class="space-y-2">
+                                    ${driversHtml}
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -1713,30 +1722,43 @@
         }
 
         // ---------- ОБНОВЛЕНИЕ ВСЕГО ИНТЕРФЕЙСА ----------
-        function updateAdminUI() {
-            document.getElementById('admin-login-btn').classList.toggle('hidden', isAdmin);
-            const controls = document.getElementById('admin-controls-header');
-            controls.classList.toggle('hidden', !isAdmin);
-            controls.classList.toggle('flex', isAdmin);
-
-            ['btn-add-track', 'btn-add-team', 'btn-manage-classes'].forEach(id => {
-                const btn = document.getElementById(id);
-                if (!btn) return;
-                btn.classList.toggle('hidden', !isAdmin);
-                btn.classList.toggle('flex', isAdmin);
-            });
-        }
-
         function refreshAllUI() {
-            updateAdminUI();
+            const loginBtn = document.getElementById('admin-login-btn');
+            const adminHeader = document.getElementById('admin-controls-header');
+            const btnManageClasses = document.getElementById('btn-manage-classes');
+            const btnAddTrack = document.getElementById('btn-add-track');
+            const btnAddTeam = document.getElementById('btn-add-team');
+
+            if (loginBtn) loginBtn.classList.toggle('hidden', isAdmin);
+            if (adminHeader) {
+                adminHeader.classList.toggle('hidden', !isAdmin);
+                adminHeader.classList.toggle('flex', isAdmin);
+            }
+            if (btnManageClasses) {
+                btnManageClasses.classList.toggle('hidden', !isAdmin);
+                btnManageClasses.classList.toggle('flex', isAdmin);
+            }
+            if (btnAddTrack) {
+                btnAddTrack.classList.toggle('hidden', !isAdmin);
+                btnAddTrack.classList.toggle('flex', isAdmin);
+            }
+            if (btnAddTeam) {
+                btnAddTeam.classList.toggle('hidden', !isAdmin);
+                btnAddTeam.classList.toggle('flex', isAdmin);
+            }
+
             populateSelects();
             renderRecords();
             renderTracks();
             renderTeams();
-            if (activeTrackDetailsId) renderTrackDetailsModal();
+
+            const detailsModal = document.getElementById('modal-track-details');
+            if (activeTrackDetailsId && detailsModal && !detailsModal.classList.contains('hidden')) {
+                renderTrackDetailsModal();
+            }
         }
 
-        // ---------- ДОБАВЛЕНИЕ / УДАЛЕНИЕ ЗАЕЗДА ----------
+        // ---------- ДОБАВЛЕНИЕ / РЕДАКТИРОВАНИЕ / УДАЛЕНИЕ ЗАЕЗДА ----------
         function openAddRecordModal() {
             if (appState.tracks.length === 0) {
                 showToast('Сначала добавьте хотя бы одну трассу.', 'error');
@@ -1748,11 +1770,41 @@
             }
             populateSelects();
             document.getElementById('add-record-form').reset();
+            document.getElementById('record-edit-id').value = '';
+            document.getElementById('record-modal-title').innerHTML = `<i class="fa-solid fa-stopwatch text-raceRed"></i><span>НОВЫЙ ЗАЕЗД</span>`;
+            document.getElementById('record-submit-btn').textContent = 'Сохранить время';
+            openModal('modal-add-record');
+        }
+
+        function openEditRecordModal(recId) {
+            if (!isAdmin) return;
+            const rec = appState.records.find(r => r.id === recId);
+            if (!rec) return;
+
+            populateSelects();
+            document.getElementById('record-edit-id').value = rec.id;
+            document.getElementById('input-driver').value = rec.driver;
+            document.getElementById('input-car').value = rec.car;
+            document.getElementById('input-class').value = rec.classId;
+            document.getElementById('input-team').value = rec.teamId || '';
+            document.getElementById('input-track').value = rec.trackId;
+            document.getElementById('input-direction').value = rec.direction;
+            document.getElementById('input-weather').value = rec.weather;
+            document.getElementById('input-time').value = rec.time;
+
+            document.getElementById('record-modal-title').innerHTML = `<i class="fa-solid fa-pen text-raceYellow"></i><span>РЕДАКТИРОВАТЬ ЗАЕЗД</span>`;
+            document.getElementById('record-submit-btn').textContent = 'Сохранить изменения';
             openModal('modal-add-record');
         }
 
         document.getElementById('add-record-form').addEventListener('submit', async (e) => {
             e.preventDefault();
+            const editId = document.getElementById('record-edit-id').value;
+            if (editId && !isAdmin) {
+                showToast('Редактирование заездов доступно только администратору.', 'error');
+                return;
+            }
+
             const driver = sanitizeText(document.getElementById('input-driver').value, 60);
             const car = sanitizeText(document.getElementById('input-car').value, 80);
             const classId = document.getElementById('input-class').value;
@@ -1773,6 +1825,28 @@
             }
             if (!formattedTime) {
                 showToast('Неверный формат времени! Пример: 03:11.420', 'error');
+                return;
+            }
+
+            if (editId) {
+                const idx = appState.records.findIndex(r => r.id === editId);
+                if (idx !== -1) {
+                    appState.records[idx] = {
+                        ...appState.records[idx],
+                        driver,
+                        car,
+                        classId,
+                        teamId: teamId || '',
+                        trackId,
+                        direction,
+                        weather,
+                        time: formattedTime
+                    };
+                }
+                closeModal('modal-add-record');
+                refreshAllUI();
+                await persistState();
+                showToast(`Заезд ${driver} (${formattedTime}) обновлён!`);
                 return;
             }
 
@@ -2201,6 +2275,7 @@
         window.renderTracks = renderTracks;
         window.resetFilters = resetFilters;
         window.openAddRecordModal = openAddRecordModal;
+        window.openEditRecordModal = openEditRecordModal;
         window.deleteRecord = deleteRecord;
         window.openAdminLoginModal = openAdminLoginModal;
         window.logoutAdmin = logoutAdmin;
