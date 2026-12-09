@@ -207,6 +207,7 @@
                         <option value="all">Любое</option>
                         <option value="Сухо">Сухо</option>
                         <option value="Дождь">Дождь</option>
+                        <option value="Снег">Снег</option>
                     </select>
                 </div>
                 <div>
@@ -355,6 +356,7 @@
                         <select id="input-weather" required class="w-full bg-bgMain border border-borderTech rounded-lg px-3 py-2 text-sm font-mono text-white focus:outline-none focus:border-raceYellow">
                             <option value="Сухо">Сухо</option>
                             <option value="Дождь">Дождь</option>
+                            <option value="Снег">Снег</option>
                         </select>
                     </div>
                     <div>
@@ -949,7 +951,7 @@
                 classId: r.classId ? sanitizeId(r.classId, 'class') : (carClasses[0]?.id || ''),
                 trackId: sanitizeId(r.trackId || 'akina', 'track'),
                 direction: normalizeDirection(r.direction),
-                weather: r.weather === 'Дождь' ? 'Дождь' : 'Сухо',
+                weather: ['Сухо', 'Дождь', 'Снег'].includes(r.weather) ? r.weather : 'Сухо',
                 timeStr: sanitizeInput(r.timeStr || '03:00.000', 16)
             }));
         }
@@ -1272,9 +1274,11 @@
                     ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-mono bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"><i class="fa-solid fa-arrow-up-right text-[10px]"></i>Вперёд</span>`
                     : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-mono bg-sky-500/15 text-sky-400 border border-sky-500/30"><i class="fa-solid fa-arrow-down-left text-[10px]"></i>Назад</span>`;
 
-                const weatherBadge = rec.weather === 'Дождь'
-                    ? `<span class="text-xs font-mono text-sky-400"><i class="fa-solid fa-cloud-rain mr-1"></i>Дождь</span>`
-                    : `<span class="text-xs font-mono text-amber-300"><i class="fa-solid fa-sun mr-1"></i>Сухо</span>`;
+                const weatherBadge = rec.weather === 'Снег'
+                    ? `<span class="text-xs font-mono text-cyan-200"><i class="fa-solid fa-snowflake mr-1"></i>Снег</span>`
+                    : rec.weather === 'Дождь'
+                        ? `<span class="text-xs font-mono text-sky-400"><i class="fa-solid fa-cloud-rain mr-1"></i>Дождь</span>`
+                        : `<span class="text-xs font-mono text-amber-300"><i class="fa-solid fa-sun mr-1"></i>Сухо</span>`;
 
                 const adminCell = isAdmin ? `
                     <td class="py-3.5 px-4 text-center">
@@ -1466,9 +1470,11 @@
                     ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-mono bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">Вперёд</span>`
                     : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-mono bg-sky-500/15 text-sky-400 border border-sky-500/30">Назад</span>`;
 
-                const weatherBadge = rec.weather === 'Дождь'
-                    ? `<span class="font-mono text-sky-400"><i class="fa-solid fa-cloud-rain mr-1"></i>Дождь</span>`
-                    : `<span class="font-mono text-amber-300"><i class="fa-solid fa-sun mr-1"></i>Сухо</span>`;
+                const weatherBadge = rec.weather === 'Снег'
+                    ? `<span class="font-mono text-cyan-200"><i class="fa-solid fa-snowflake mr-1"></i>Снег</span>`
+                    : rec.weather === 'Дождь'
+                        ? `<span class="font-mono text-sky-400"><i class="fa-solid fa-cloud-rain mr-1"></i>Дождь</span>`
+                        : `<span class="font-mono text-amber-300"><i class="fa-solid fa-sun mr-1"></i>Сухо</span>`;
 
                 return `
                     <tr class="hover:bg-panelLight/50 transition">
