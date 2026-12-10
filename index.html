@@ -964,6 +964,15 @@
         // ---------- СОСТОЯНИЕ ПРИЛОЖЕНИЯ ----------
         const STORAGE_KEY = 'beta_time_attack_data_v3';
         const CLOUD_CFG_STORAGE_KEY = 'beta_time_attack_firebase_cfg_v1';
+        const DEFAULT_FIREBASE_CONFIG = {
+            apiKey: "AIzaSyAlMMkuzm1_IFCuTMpMNJWxuehzvzj1q5k",
+            authDomain: "betatouge.firebaseapp.com",
+            projectId: "betatouge",
+            storageBucket: "betatouge.firebasestorage.app",
+            messagingSenderId: "913600369634",
+            appId: "1:913600369634:web:4a71c68673e4af5f5d9fbb",
+            measurementId: "G-190Q1LT6H4"
+        };
         let appState = {
             tracks: structuredClone(DEFAULT_TRACKS),
             teams: structuredClone(DEFAULT_TEAMS),
@@ -1418,6 +1427,10 @@
                     if (parsed && parsed.apiKey && parsed.projectId) return parsed;
                 }
             } catch (_) {}
+            // 4. Вшитый конфиг проекта betatouge (работает у всех посетителей сайта)
+            if (DEFAULT_FIREBASE_CONFIG && DEFAULT_FIREBASE_CONFIG.apiKey && DEFAULT_FIREBASE_CONFIG.projectId) {
+                return DEFAULT_FIREBASE_CONFIG;
+            }
             return null;
         }
 
