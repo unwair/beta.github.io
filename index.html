@@ -373,7 +373,7 @@
                     </div>
                     <div>
                         <label class="block text-xs font-mono text-gray-400 uppercase mb-1">Время (ММ:СС.ммм) *</label>
-                        <input id="input-time" type="text" required placeholder="03:11.420" class="w-full bg-bgMain border border-borderTech rounded-lg px-3 py-2 text-sm font-mono text-raceYellow focus:outline-none focus:border-raceYellow">
+                        <input id="input-time" type="text" inputmode="numeric" maxlength="9" required placeholder="03:11.420" class="w-full bg-bgMain border border-borderTech rounded-lg px-3 py-2 text-sm font-mono text-raceYellow focus:outline-none focus:border-raceYellow">
                     </div>
                 </div>
 
@@ -429,6 +429,22 @@
                         <span>Управление классами авто</span>
                     </button>
                 </div>
+
+                <!-- Подключение общей облачной базы (для GitHub Pages и внешнего хостинга) -->
+                <form id="cloud-config-form" class="space-y-3 border-t border-borderTech pt-5">
+                    <div class="flex items-center justify-between">
+                        <label class="block text-xs font-mono text-gray-400 uppercase">Общая онлайн-база (Firebase)</label>
+                        <span id="cloud-config-badge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-bgMain border border-borderTech text-gray-400">Авто</span>
+                    </div>
+                    <p class="text-[11px] text-gray-400 leading-relaxed">
+                        Чтобы все посетители по ссылке видели общие рекорды и могли добавлять свои, вставь JSON-конфиг проекта из Firebase Console (Firestore + Anonymous Auth).
+                    </p>
+                    <textarea id="cloud-config-input" rows="3" placeholder='{"apiKey":"...","authDomain":"...","projectId":"..."}' class="w-full bg-bgMain border border-borderTech rounded-lg px-3 py-2 text-[11px] font-mono text-white focus:outline-none focus:border-raceYellow"></textarea>
+                    <div class="flex gap-2">
+                        <button type="submit" class="flex-1 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-mono font-bold text-white transition">Подключить базу</button>
+                        <button type="button" onclick="clearCustomCloudConfig()" class="px-3 py-2 rounded-lg bg-panelLight hover:bg-borderTech border border-borderTech text-xs font-mono text-gray-300 transition">Сброс</button>
+                    </div>
+                </form>
 
                 <form id="change-password-form" class="space-y-3 border-t border-borderTech pt-5">
                     <label class="block text-xs font-mono text-gray-400 uppercase">Сменить пароль администратора</label>
@@ -779,9 +795,9 @@
 
     <!-- ==================== ОСНОВНОЙ СКРИПТ ==================== -->
     <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, doc, setDoc, onSnapshot, collection, addDoc, updateDoc, deleteDoc, getDocs, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         // ---------- ПРЕСЕТЫ SVG-СХЕМ ТРАСС ----------
         const TRACK_PRESETS = {
@@ -947,6 +963,7 @@
 
         // ---------- СОСТОЯНИЕ ПРИЛОЖЕНИЯ ----------
         const STORAGE_KEY = 'beta_time_attack_data_v3';
+        const CLOUD_CFG_STORAGE_KEY = 'beta_time_attack_firebase_cfg_v1';
         let appState = {
             tracks: structuredClone(DEFAULT_TRACKS),
             teams: structuredClone(DEFAULT_TEAMS),
@@ -964,10 +981,15 @@
         let activeTeamDetailsClass = 'all';
         let pendingConfirmAction = null;
 
-        // Облако (Firebase)
+        // Облако (Firestore)
         let db = null;
-        let cloudDocRef = null;
+        let currentUser = null;
+        let currentAppId = 'beta-time-attack';
+        let metaDocRef = null;
+        let recordsColRef = null;
         let cloudReady = false;
+        let unsubMeta = null;
+        let unsubRecords = null;
         let lastSecurityToastAt = 0;
 
         // ---------- ЗАЩИТА ОТ XSS И САНИТИЗАЦИЯ ВВОДА ----------
@@ -1025,7 +1047,7 @@
         function attachInputSecurityGuards() {
             const handler = (e) => {
                 const el = e.target;
-                if (!el || !(el.matches('input[type="text"], input[type="search"], textarea'))) return;
+                if (!el || el.id === 'input-time' || el.id === 'cloud-config-input' || !(el.matches('input[type="text"], input[type="search"], textarea'))) return;
                 const raw = el.value;
                 const maxLen = el.maxLength > 0 ? el.maxLength : 200;
                 const cleaned = sanitizeTextInput(raw, maxLen);
@@ -1039,290 +1061,470 @@
             document.addEventListener('input', handler, true);
             document.addEventListener('paste', (e) => {
                 const el = e.target;
-                if (!el || !(el.matches('input[type="text"], input[type="search"], textarea'))) return;
+                if (!el || el.id === 'input-time' || el.id === 'cloud-config-input' || !(el.matches('input[type="text"], input[type="search"], textarea'))) return;
                 setTimeout(() => handler({ target: el }), 0);
             }, true);
         }
 
-        // ---------- УТИЛИТЫ ВРЕМЕНИ И КЛАССОВ ----------
-        function parseTimeToMs(timeStr) {
-            if (typeof timeStr !== 'string') return Infinity;
-            const match = timeStr.trim().match(/^(\d{1,2}):([0-5]\d)\.(\d{1,3})$/);
-            if (!match) return Infinity;
-            const minutes = parseInt(match[1], 10);
-            const seconds = parseInt(match[2], 10);
-            const ms = parseInt(match[3].padEnd(3, '0'), 10);
-            return (minutes * 60 + seconds) * 1000 + ms;
-        }
+        function attachTimeAutoMask() {
+            const timeInput = document.getElementById('input-time');
+            if (!timeInput) return;
 
-        function formatNormalizedTime(timeStr) {
-            const match = String(timeStr || '').trim().match(/^(\d{1,2}):([0-5]\d)\.(\d{1,3})$/);
-            if (!match) return null;
-            const m = match[1].padStart(2, '0');
-            const s = match[2].padStart(2, '0');
-            const ms = match[3].padEnd(3, '0');
-            return `${m}:${s}.${ms}`;
-        }
+            const formatTimeDigits = (rawValue) => {
+                const digits = String(rawValue || '').replace(/\D/g, '').slice(0, 7);
+                if (digits.length === 0) return '';
+                if (digits.length <= 2) return digits;
+                if (digits.length <= 4) return `${digits.slice(0, 2)}:${digits.slice(2)}`;
+                return `${digits.slice(0, 2)}:${digits.slice(2, 4)}.${digits.slice(4)}`;
+            };
 
-        function getShortClassName(name) {
-            if (typeof name !== 'string') return '';
-            const short = name.replace(/\s*\([^)]*\)\s*/g, '').trim();
-            return short || name.trim();
-        }
+            timeInput.addEventListener('input', () => {
+                const formatted = formatTimeDigits(timeInput.value);
+                if (timeInput.value !== formatted) {
+                    timeInput.value = formatted;
+                }
+            });
 
-        function normalizeDirection(dir) {
-            if (dir === 'Вперёд' || dir === 'Подъём' || dir === 'Uphill') return 'Вперёд';
-            if (dir === 'Назад' || dir === 'Спуск' || dir === 'Downhill') return 'Назад';
-            return 'Вперёд';
-        }
-
-        function normalizeWeather(weather) {
-            if (weather === 'Сухо' || weather === 'Дождь' || weather === 'Снег') return weather;
-            return 'Сухо';
-        }
-
-        function normalizeLoadedState(raw) {
-            const safe = raw && typeof raw === 'object' ? raw : {};
-
-            // Классы авто
-            let carClasses = Array.isArray(safe.carClasses) && safe.carClasses.length > 0
-                ? safe.carClasses.map(c => ({
-                    id: sanitizeId(c.id, `class-${Date.now()}`),
-                    name: sanitizeTextInput(String(c.name || ''), 24).trim() || 'Class',
-                    color: sanitizeColor(c.color, '#f5c518')
-                }))
-                : structuredClone(DEFAULT_CAR_CLASSES);
-
-            // Миграция со старых классов (S/A/B/C/D) на новую сетку A0..X
-            const hasLegacyOnly = carClasses.every(c => Object.prototype.hasOwnProperty.call(LEGACY_CLASS_MAP, c.id));
-            if (hasLegacyOnly) {
-                carClasses = structuredClone(DEFAULT_CAR_CLASSES);
-            } else {
-                // Переименовываем A1(100) -> A1(70-100) и добавляем A0(<70), если отсутствует
-                carClasses = carClasses.map(c => {
-                    if (c.id === 'class-a1' && c.name === 'A1(100)') {
-                        return { ...c, name: 'A1(70-100)' };
+            timeInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Backspace') {
+                    const pos = timeInput.selectionStart;
+                    const end = timeInput.selectionEnd;
+                    if (pos === end && pos > 0) {
+                        const prevChar = timeInput.value[pos - 1];
+                        if (prevChar === ':' || prevChar === '.') {
+                            e.preventDefault();
+                            const digits = timeInput.value.slice(0, pos - 2).replace(/\D/g, '');
+                            timeInput.value = formatTimeDigits(digits);
+                        }
                     }
-                    return c;
-                });
-                if (!carClasses.some(c => c.id === 'class-a0')) {
-                    carClasses.unshift({ id: 'class-a0', name: 'A0(<70)', color: '#64748b' });
                 }
-            }
-
-            const validClassIds = new Set(carClasses.map(c => c.id));
-            const fallbackClassId = carClasses[0]?.id || 'class-a1';
-
-            // Трассы
-            const tracks = Array.isArray(safe.tracks) && safe.tracks.length > 0
-                ? safe.tracks.map(t => ({
-                    id: sanitizeId(t.id, `track-${Date.now()}`),
-                    name: sanitizeTextInput(String(t.name || ''), 60).trim() || 'Трасса',
-                    jp: sanitizeTextInput(String(t.jp || ''), 60).trim(),
-                    length: sanitizeTextInput(String(t.length || '5.0 км'), 24).trim(),
-                    turns: Math.max(1, Math.min(200, parseInt(t.turns, 10) || 20)),
-                    svgPath: sanitizeSvgPath(t.svgPath, TRACK_PRESETS.hairpins)
-                }))
-                : structuredClone(DEFAULT_TRACKS);
-
-            // Команды
-            const teams = Array.isArray(safe.teams)
-                ? safe.teams.map(t => ({
-                    id: sanitizeId(t.id, `team-${Date.now()}`),
-                    name: sanitizeTextInput(String(t.name || ''), 60).trim() || 'Команда',
-                    tag: sanitizeTextInput(String(t.tag || 'TEAM'), 8).trim().toUpperCase() || 'TEAM',
-                    color: sanitizeColor(t.color, '#ff2a2a'),
-                    desc: sanitizeTextInput(String(t.desc || ''), 240).trim(),
-                    drivers: Array.isArray(t.drivers)
-                        ? t.drivers.map(d => ({
-                            name: sanitizeTextInput(String(d.name || ''), 60).trim(),
-                            car: sanitizeTextInput(String(d.car || ''), 80).trim(),
-                            role: sanitizeTextInput(String(d.role || ''), 24).trim()
-                        })).filter(d => d.name)
-                        : []
-                }))
-                : structuredClone(DEFAULT_TEAMS);
-
-            // Рекорды
-            const records = Array.isArray(safe.records)
-                ? safe.records.map(r => {
-                    let mappedClassId = sanitizeId(r.classId, '');
-                    if (LEGACY_CLASS_MAP[mappedClassId]) {
-                        mappedClassId = LEGACY_CLASS_MAP[mappedClassId];
-                    }
-                    if (!validClassIds.has(mappedClassId)) {
-                        mappedClassId = fallbackClassId;
-                    }
-                    return {
-                        id: sanitizeId(r.id, `rec-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`),
-                        driver: sanitizeTextInput(String(r.driver || ''), 60).trim() || 'Пилот',
-                        car: sanitizeTextInput(String(r.car || ''), 80).trim() || 'Авто',
-                        classId: mappedClassId,
-                        teamId: sanitizeId(r.teamId, ''),
-                        trackId: sanitizeId(r.trackId, tracks[0]?.id || ''),
-                        direction: normalizeDirection(r.direction),
-                        weather: normalizeWeather(r.weather),
-                        time: formatNormalizedTime(r.time) || '03:00.000'
-                    };
-                })
-                : structuredClone(DEFAULT_RECORDS);
-
-            const adminPassword = typeof safe.adminPassword === 'string' && safe.adminPassword.length >= 4
-                ? safe.adminPassword
-                : 'projectd';
-
-            return { tracks, teams, carClasses, records, adminPassword };
+            });
         }
 
-        // ---------- ХРАНИЛИЩЕ И ОБЛАЧНАЯ СИНХРОНИЗАЦИЯ ----------
-        function updateSyncStatus(text, colorClass) {
-            const el = document.getElementById('sync-status');
-            if (!el) return;
-            el.innerHTML = `<span class="w-2 h-2 rounded-full ${colorClass} inline-block"></span><span>${escapeHtml(text)}</span>`;
-        }
-
-        function saveToLocalStorage() {
-            try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-            } catch (err) {
-                console.warn('LocalStorage error:', err);
-            }
-        }
-
-        function loadFromLocalStorage() {
-            try {
-                const raw = localStorage.getItem(STORAGE_KEY);
-                if (raw) {
-                    appState = normalizeLoadedState(JSON.parse(raw));
+        // ---------- БАЗОВЫЕ УТИЛИТЫ (ВКЛАДКИ, МОДАЛКИ, УВЕДОМЛЕНИЯ, ВРЕМЯ) ----------
+        function switchTab(tabName) {
+            currentTab = tabName;
+            ['records', 'tracks', 'teams'].forEach(name => {
+                const section = document.getElementById(`tab-${name}`);
+                const btn = document.getElementById(`tab-btn-${name}`);
+                const isActive = name === tabName;
+                if (section) section.classList.toggle('hidden', !isActive);
+                if (btn) {
+                    btn.classList.toggle('bg-raceRed', isActive);
+                    btn.classList.toggle('text-white', isActive);
+                    btn.classList.toggle('text-gray-400', !isActive);
+                    btn.classList.toggle('hover:text-white', !isActive);
                 }
-            } catch (err) {
-                console.warn('LocalStorage parse error:', err);
-            }
+            });
         }
 
-        async function persistState() {
-            saveToLocalStorage();
-            if (cloudReady && cloudDocRef) {
-                try {
-                    updateSyncStatus('Сохранение...', 'bg-raceYellow');
-                    await setDoc(cloudDocRef, appState);
-                    updateSyncStatus('Облако синхронизировано', 'bg-green-500');
-                } catch (err) {
-                    console.error('Cloud save error:', err);
-                    updateSyncStatus('Сохранено локально', 'bg-amber-500');
-                }
-            }
+        function openModal(modalId) {
+            const modal = document.getElementById(modalId);
+            if (!modal) return;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
         }
 
-        async function initCloudSync() {
-            loadFromLocalStorage();
-            refreshAllUI();
-
-            try {
-                if (typeof __firebase_config === 'undefined' || !__firebase_config) {
-                    updateSyncStatus('Локальный режим', 'bg-gray-500');
-                    return;
-                }
-                const firebaseConfig = JSON.parse(__firebase_config);
-                const app = initializeApp(firebaseConfig);
-                const auth = getAuth(app);
-                db = getFirestore(app);
-
-                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                    await signInWithCustomToken(auth, __initial_auth_token);
-                } else {
-                    await signInAnonymously(auth);
-                }
-
-                const appId = typeof __app_id !== 'undefined' ? __app_id : 'beta-time-attack';
-                cloudDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'beta_portal', 'state');
-                cloudReady = true;
-
-                onSnapshot(cloudDocRef, (snap) => {
-                    if (snap.exists()) {
-                        appState = normalizeLoadedState(snap.data());
-                        saveToLocalStorage();
-                        refreshAllUI();
-                        updateSyncStatus('Облако синхронизировано', 'bg-green-500');
-                    } else {
-                        persistState();
-                    }
-                }, (err) => {
-                    console.warn('Firestore snapshot error:', err);
-                    updateSyncStatus('Локальный режим', 'bg-amber-500');
-                });
-            } catch (err) {
-                console.warn('Cloud init fallback to local:', err);
-                updateSyncStatus('Локальный режим', 'bg-gray-500');
-            }
-        }
-
-        // ---------- МОДАЛЬНЫЕ ОКНА И УВЕДОМЛЕНИЯ ----------
-        function showToast(message, type = 'success') {
-            const container = document.getElementById('toast-container');
-            if (!container) return;
-            const toast = document.createElement('div');
-            const colors = type === 'error'
-                ? 'bg-red-950/95 border-raceRed/60 text-red-200'
-                : 'bg-panelLight/95 border-raceYellow/60 text-white';
-            const icon = type === 'error'
-                ? '<i class="fa-solid fa-circle-exclamation text-raceRed"></i>'
-                : '<i class="fa-solid fa-circle-check text-raceYellow"></i>';
-            toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-xl font-mono text-xs flex items-center gap-2.5 transition transform duration-300 ${colors}`;
-            toast.innerHTML = `${icon}<span>${escapeHtml(message)}</span>`;
-            container.appendChild(toast);
-            setTimeout(() => {
-                toast.classList.add('opacity-0', 'translate-y-2');
-                setTimeout(() => toast.remove(), 300);
-            }, 3200);
-        }
-
-        function openModal(id) {
-            const el = document.getElementById(id);
-            if (!el) return;
-            el.classList.remove('hidden');
-            el.classList.add('flex');
-        }
-
-        function closeModal(id) {
-            const el = document.getElementById(id);
-            if (!el) return;
-            el.classList.add('hidden');
-            el.classList.remove('flex');
+        function closeModal(modalId) {
+            const modal = document.getElementById(modalId);
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
         }
 
         function requestConfirm(message, onConfirm) {
             document.getElementById('confirm-message').textContent = message;
             pendingConfirmAction = onConfirm;
+            const okBtn = document.getElementById('confirm-ok-btn');
+            okBtn.onclick = async () => {
+                closeModal('modal-confirm');
+                if (typeof pendingConfirmAction === 'function') {
+                    await pendingConfirmAction();
+                    pendingConfirmAction = null;
+                }
+            };
             openModal('modal-confirm');
         }
 
-        document.getElementById('confirm-ok-btn').addEventListener('click', () => {
-            closeModal('modal-confirm');
-            if (typeof pendingConfirmAction === 'function') {
-                const fn = pendingConfirmAction;
-                pendingConfirmAction = null;
-                fn();
-            }
-        });
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const toast = document.createElement('div');
+            const isError = type === 'error';
+            toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-xl font-mono text-xs flex items-center gap-2.5 transition-all duration-300 ${
+                isError
+                    ? 'bg-panelDark/95 border-raceRed text-red-200'
+                    : 'bg-panelDark/95 border-emerald-500/60 text-emerald-200'
+            }`;
+            toast.innerHTML = `
+                <i class="fa-solid ${isError ? 'fa-circle-exclamation text-raceRed' : 'fa-circle-check text-emerald-400'}"></i>
+                <span>${escapeHtml(message)}</span>
+            `;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(8px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
 
-        // ---------- НАВИГАЦИЯ ПО ВКЛАДКАМ ----------
-        function switchTab(tab) {
-            currentTab = tab;
-            ['records', 'tracks', 'teams'].forEach(name => {
-                const section = document.getElementById(`tab-${name}`);
-                const btn = document.getElementById(`tab-btn-${name}`);
-                if (!section || !btn) return;
-                const active = name === tab;
-                section.classList.toggle('hidden', !active);
-                if (active) {
-                    btn.classList.add('bg-raceRed', 'text-white', 'shadow');
-                    btn.classList.remove('text-gray-400', 'hover:text-white');
-                } else {
-                    btn.classList.remove('bg-raceRed', 'text-white', 'shadow');
-                    btn.classList.add('text-gray-400', 'hover:text-white');
+        function getShortClassName(fullName) {
+            if (!fullName) return '';
+            return String(fullName).replace(/\s*\([^)]*\)\s*/g, '').trim();
+        }
+
+        function normalizeDirection(val) {
+            const v = String(val || '').trim();
+            if (v === 'Назад' || v.toLowerCase() === 'downhill') return 'Назад';
+            return 'Вперёд';
+        }
+
+        function normalizeWeather(val) {
+            const v = String(val || '').trim();
+            if (v === 'Дождь') return 'Дождь';
+            if (v === 'Снег') return 'Снег';
+            return 'Сухо';
+        }
+
+        function formatNormalizedTime(raw) {
+            const cleaned = String(raw || '').trim();
+            const match = cleaned.match(/^(\d{1,2}):(\d{2})\.(\d{3})$/);
+            if (!match) return null;
+            const mins = parseInt(match[1], 10);
+            const secs = parseInt(match[2], 10);
+            const ms = parseInt(match[3], 10);
+            if (secs > 59) return null;
+            return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${String(ms).padStart(3, '0')}`;
+        }
+
+        function parseTimeToMs(timeStr) {
+            const match = String(timeStr || '').trim().match(/^(\d{1,2}):(\d{2})\.(\d{3})$/);
+            if (!match) return Number.MAX_SAFE_INTEGER;
+            return (parseInt(match[1], 10) * 60 + parseInt(match[2], 10)) * 1000 + parseInt(match[3], 10);
+        }
+
+        // ---------- НОРМАЛИЗАЦИЯ ДАННЫХ И СИНХРОНИЗАЦИЯ ----------
+        function normalizeLoadedState(raw) {
+            if (!raw || typeof raw !== 'object') return;
+
+            if (Array.isArray(raw.carClasses) && raw.carClasses.length > 0) {
+                appState.carClasses = raw.carClasses.map((c, i) => {
+                    let name = sanitizeTextInput(c.name || `Класс ${i + 1}`, 24);
+                    if (name === 'A1(100)') name = 'A1(70-100)';
+                    return {
+                        id: sanitizeId(c.id, `class-${i}`),
+                        name,
+                        color: sanitizeColor(c.color, '#f5c518')
+                    };
+                });
+                if (!appState.carClasses.some(c => c.id === 'class-a0')) {
+                    appState.carClasses.unshift({ id: 'class-a0', name: 'A0(<70)', color: '#64748b' });
                 }
+            }
+
+            if (Array.isArray(raw.tracks)) {
+                appState.tracks = raw.tracks.map((t, i) => ({
+                    id: sanitizeId(t.id, `track-${i}`),
+                    name: sanitizeTextInput(t.name || 'Трасса', 60),
+                    jp: sanitizeTextInput(t.jp || '', 60),
+                    length: sanitizeTextInput(t.length || '5.0 км', 24),
+                    turns: Math.max(1, Math.min(200, parseInt(t.turns, 10) || 20)),
+                    svgPath: sanitizeSvgPath(t.svgPath, TRACK_PRESETS.hairpins)
+                }));
+            }
+
+            if (Array.isArray(raw.teams)) {
+                appState.teams = raw.teams.map((tm, i) => ({
+                    id: sanitizeId(tm.id, `team-${i}`),
+                    name: sanitizeTextInput(tm.name || 'Команда', 60),
+                    tag: sanitizeTextInput(tm.tag || 'TEAM', 8).toUpperCase(),
+                    color: sanitizeColor(tm.color, '#ff2a2a'),
+                    desc: sanitizeTextInput(tm.desc || '', 240),
+                    drivers: Array.isArray(tm.drivers) ? tm.drivers.map(d => ({
+                        name: sanitizeTextInput(d.name || '', 60),
+                        car: sanitizeTextInput(d.car || '', 80),
+                        role: sanitizeTextInput(d.role || '', 24)
+                    })).filter(d => d.name) : []
+                }));
+            }
+
+            if (Array.isArray(raw.records)) {
+                const validClassIds = new Set(appState.carClasses.map(c => c.id));
+                const fallbackClassId = appState.carClasses[0]?.id || 'class-a1';
+                appState.records = raw.records.map((r, i) => {
+                    let cid = sanitizeId(r.classId, fallbackClassId);
+                    if (LEGACY_CLASS_MAP[cid]) cid = LEGACY_CLASS_MAP[cid];
+                    if (!validClassIds.has(cid)) cid = fallbackClassId;
+                    return {
+                        id: sanitizeId(r.id, `rec-${i}`),
+                        driver: sanitizeTextInput(r.driver || 'Пилот', 60),
+                        car: sanitizeTextInput(r.car || 'Авто', 80),
+                        classId: cid,
+                        teamId: sanitizeId(r.teamId, ''),
+                        trackId: sanitizeId(r.trackId, appState.tracks[0]?.id || ''),
+                        direction: normalizeDirection(r.direction),
+                        weather: normalizeWeather(r.weather),
+                        time: formatNormalizedTime(r.time) || '03:30.000'
+                    };
+                });
+            }
+
+            if (typeof raw.adminPassword === 'string' && raw.adminPassword.length >= 4) {
+                appState.adminPassword = raw.adminPassword;
+            }
+        }
+
+        function setSyncIndicator(status, text) {
+            const el = document.getElementById('sync-status');
+            if (!el) return;
+            const dotColor = status === 'cloud' ? 'bg-emerald-400' : status === 'syncing' ? 'bg-raceYellow' : 'bg-gray-500';
+            el.innerHTML = `<span class="w-2 h-2 rounded-full ${dotColor} inline-block"></span><span>${escapeHtml(text)}</span>`;
+        }
+
+        function loadLocalState() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) normalizeLoadedState(JSON.parse(saved));
+            } catch (_) {}
+        }
+
+        function saveLocalCache() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (_) {}
+        }
+
+        function normalizeSingleRecord(r, idx = 0) {
+            const validClassIds = new Set(appState.carClasses.map(c => c.id));
+            const fallbackClassId = appState.carClasses[0]?.id || 'class-a1';
+            let cid = sanitizeId(r.classId, fallbackClassId);
+            if (LEGACY_CLASS_MAP[cid]) cid = LEGACY_CLASS_MAP[cid];
+            if (!validClassIds.has(cid)) cid = fallbackClassId;
+            return {
+                id: sanitizeId(r.id, `rec-${idx}`),
+                driver: sanitizeTextInput(r.driver || 'Пилот', 60),
+                car: sanitizeTextInput(r.car || 'Авто', 80),
+                classId: cid,
+                teamId: sanitizeId(r.teamId, ''),
+                trackId: sanitizeId(r.trackId, appState.tracks[0]?.id || ''),
+                direction: normalizeDirection(r.direction),
+                weather: normalizeWeather(r.weather),
+                time: formatNormalizedTime(r.time) || '03:30.000'
+            };
+        }
+
+        // Сохранение метаданных (трассы, команды, классы, пароль) в общее облако
+        async function persistMetaState() {
+            saveLocalCache();
+            if (!cloudReady || !currentUser || !metaDocRef) return;
+            try {
+                setSyncIndicator('syncing', 'Сохранение в облако...');
+                await setDoc(metaDocRef, {
+                    tracks: JSON.stringify(appState.tracks),
+                    teams: JSON.stringify(appState.teams),
+                    carClasses: JSON.stringify(appState.carClasses),
+                    adminPassword: appState.adminPassword,
+                    updatedAt: Date.now()
+                });
+                setSyncIndicator('cloud', 'Облако синхронизировано');
+            } catch (_) {
+                setSyncIndicator('local', 'Ошибка синхронизации');
+            }
+        }
+
+        // Добавление нового заезда в общую коллекцию (без перезаписи чужих заездов!)
+        async function addCloudRecord(recordData) {
+            if (!cloudReady || !currentUser || !recordsColRef) {
+                appState.records.push({ id: `rec-${Date.now()}`, ...recordData });
+                saveLocalCache();
+                return;
+            }
+            setSyncIndicator('syncing', 'Отправка заезда...');
+            const docRef = await addDoc(recordsColRef, {
+                ...recordData,
+                createdAt: Date.now()
             });
+            if (!appState.records.some(r => r.id === docRef.id)) {
+                appState.records.push({ id: docRef.id, ...recordData });
+            }
+            saveLocalCache();
+            setSyncIndicator('cloud', 'Облако синхронизировано');
+        }
+
+        // Обновление существующего заезда в облаке
+        async function updateCloudRecord(recordId, recordData) {
+            const idx = appState.records.findIndex(r => r.id === recordId);
+            if (idx !== -1) {
+                appState.records[idx] = { ...appState.records[idx], ...recordData };
+            }
+            saveLocalCache();
+            if (!cloudReady || !currentUser || !db) return;
+            setSyncIndicator('syncing', 'Обновление заезда...');
+            const recDoc = doc(db, 'artifacts', currentAppId, 'public', 'data', 'records', recordId);
+            await setDoc(recDoc, { ...recordData, updatedAt: Date.now() }, { merge: true });
+            setSyncIndicator('cloud', 'Облако синхронизировано');
+        }
+
+        // Удаление заезда из облака
+        async function deleteCloudRecord(recordId) {
+            appState.records = appState.records.filter(r => r.id !== recordId);
+            saveLocalCache();
+            if (!cloudReady || !currentUser || !db) return;
+            setSyncIndicator('syncing', 'Удаление из облака...');
+            const recDoc = doc(db, 'artifacts', currentAppId, 'public', 'data', 'records', recordId);
+            await deleteDoc(recDoc);
+            setSyncIndicator('cloud', 'Облако синхронизировано');
+        }
+
+        // Полная перезапись всех заездов (при сбросе базы админом)
+        async function replaceAllCloudRecords(recordsList) {
+            saveLocalCache();
+            if (!cloudReady || !currentUser || !db || !recordsColRef) return;
+            setSyncIndicator('syncing', 'Сброс облачной базы...');
+            const existingSnap = await getDocs(recordsColRef);
+            const batch = writeBatch(db);
+            existingSnap.forEach(d => batch.delete(d.ref));
+            recordsList.forEach(rec => {
+                const { id, ...fields } = rec;
+                const targetRef = doc(db, 'artifacts', currentAppId, 'public', 'data', 'records', id);
+                batch.set(targetRef, { ...fields, createdAt: Date.now() });
+            });
+            await batch.commit();
+            setSyncIndicator('cloud', 'Облако синхронизировано');
+        }
+
+        function resolveFirebaseConfig() {
+            // 1. Встроенный конфиг среды
+            if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                return typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config;
+            }
+            // 2. Конфиг из URL-параметра ?fb=... (позволяет делиться ссылкой с готовой БД)
+            try {
+                const params = new URLSearchParams(window.location.search);
+                const fbParam = params.get('fb');
+                if (fbParam) {
+                    const parsed = JSON.parse(decodeURIComponent(atob(fbParam)));
+                    if (parsed && parsed.apiKey && parsed.projectId) {
+                        localStorage.setItem(CLOUD_CFG_STORAGE_KEY, JSON.stringify(parsed));
+                        return parsed;
+                    }
+                }
+            } catch (_) {}
+            // 3. Сохранённый конфиг из настроек админа
+            try {
+                const savedCfg = localStorage.getItem(CLOUD_CFG_STORAGE_KEY);
+                if (savedCfg) {
+                    const parsed = JSON.parse(savedCfg);
+                    if (parsed && parsed.apiKey && parsed.projectId) return parsed;
+                }
+            } catch (_) {}
+            return null;
+        }
+
+        async function initCloudSync() {
+            loadLocalState();
+            refreshAllUI();
+
+            if (unsubMeta) { unsubMeta(); unsubMeta = null; }
+            if (unsubRecords) { unsubRecords(); unsubRecords = null; }
+            cloudReady = false;
+
+            const badge = document.getElementById('cloud-config-badge');
+            const cfgInput = document.getElementById('cloud-config-input');
+
+            try {
+                const firebaseConfig = resolveFirebaseConfig();
+                currentAppId = typeof __app_id !== 'undefined' && __app_id ? __app_id : 'beta-time-attack';
+
+                if (cfgInput) {
+                    const savedRaw = localStorage.getItem(CLOUD_CFG_STORAGE_KEY);
+                    if (savedRaw) cfgInput.value = savedRaw;
+                }
+
+                if (!firebaseConfig) {
+                    setSyncIndicator('local', 'Локальный режим (нет облака)');
+                    if (badge) badge.textContent = 'Не подключено';
+                    return;
+                }
+
+                setSyncIndicator('syncing', 'Подключение к облаку...');
+
+                for (const existingApp of getApps()) {
+                    await deleteApp(existingApp);
+                }
+
+                const app = initializeApp(firebaseConfig);
+                const auth = getAuth(app);
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                    currentUser = cred.user;
+                } else {
+                    const cred = await signInAnonymously(auth);
+                    currentUser = cred.user;
+                }
+
+                if (!currentUser) {
+                    setSyncIndicator('local', 'Ошибка авторизации');
+                    return;
+                }
+
+                db = getFirestore(app);
+                metaDocRef = doc(db, 'artifacts', currentAppId, 'public', 'data', 'meta', 'config');
+                recordsColRef = collection(db, 'artifacts', currentAppId, 'public', 'data', 'records');
+                cloudReady = true;
+
+                if (badge) {
+                    badge.textContent = 'Онлайн';
+                    badge.className = 'text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/40 text-emerald-400';
+                }
+
+                // Подписка на трассы, команды и классы в реальном времени
+                unsubMeta = onSnapshot(metaDocRef, async (snap) => {
+                    if (snap.exists()) {
+                        const data = snap.data();
+                        try {
+                            normalizeLoadedState({
+                                tracks: data.tracks ? JSON.parse(data.tracks) : appState.tracks,
+                                teams: data.teams ? JSON.parse(data.teams) : appState.teams,
+                                carClasses: data.carClasses ? JSON.parse(data.carClasses) : appState.carClasses,
+                                adminPassword: data.adminPassword || appState.adminPassword
+                            });
+                            saveLocalCache();
+                            refreshAllUI();
+                        } catch (_) {}
+                    } else {
+                        await persistMetaState();
+                    }
+                    setSyncIndicator('cloud', 'Облако синхронизировано');
+                }, () => {
+                    setSyncIndicator('local', 'Нет доступа к базе');
+                });
+
+                // Подписка на общую коллекцию заездов всех пользователей в реальном времени
+                let initialSeedChecked = false;
+                unsubRecords = onSnapshot(recordsColRef, async (snapshot) => {
+                    if (snapshot.empty && !initialSeedChecked) {
+                        initialSeedChecked = true;
+                        await replaceAllCloudRecords(appState.records);
+                        return;
+                    }
+                    initialSeedChecked = true;
+                    const loadedList = [];
+                    snapshot.forEach((docSnap, idx) => {
+                        loadedList.push(normalizeSingleRecord({ id: docSnap.id, ...docSnap.data() }, idx));
+                    });
+                    appState.records = loadedList;
+                    saveLocalCache();
+                    refreshAllUI();
+                    setSyncIndicator('cloud', 'Облако синхронизировано');
+                }, () => {
+                    setSyncIndicator('local', 'Нет доступа к заездам');
+                });
+            } catch (_) {
+                cloudReady = false;
+                setSyncIndicator('local', 'Локальный режим');
+                if (badge) badge.textContent = 'Ошибка';
+            }
         }
 
         // ---------- ВСПОМОГАТЕЛЬНЫЕ БЕЙДЖИ ----------
@@ -1575,33 +1777,26 @@
             }
 
             if (editId) {
-                const idx = appState.records.findIndex(r => r.id === editId);
-                if (idx !== -1) {
-                    appState.records[idx] = {
-                        ...appState.records[idx],
-                        driver, car, classId, teamId, trackId, direction, weather, time: formattedTime
-                    };
-                }
-                showToast('Заезд обновлён');
-            } else {
-                appState.records.push({
-                    id: `rec-${Date.now()}`,
+                await updateCloudRecord(editId, {
                     driver, car, classId, teamId, trackId, direction, weather, time: formattedTime
                 });
-                showToast('Новый заезд добавлен в таблицу!');
+                showToast('Заезд обновлён для всех');
+            } else {
+                await addCloudRecord({
+                    driver, car, classId, teamId, trackId, direction, weather, time: formattedTime
+                });
+                showToast('Заезд добавлен в общую таблицу!');
             }
 
             closeModal('modal-add-record');
             refreshAllUI();
-            await persistState();
         });
 
         function deleteRecord(recordId) {
             if (!isAdmin) return;
-            requestConfirm('Удалить этот заезд из таблицы рекордов?', async () => {
-                appState.records = appState.records.filter(r => r.id !== recordId);
+            requestConfirm('Удалить этот заезд из общей таблицы рекордов?', async () => {
+                await deleteCloudRecord(recordId);
                 refreshAllUI();
-                await persistState();
                 showToast('Заезд удалён');
             });
         }
@@ -1894,7 +2089,7 @@
 
             closeModal('modal-track-editor');
             refreshAllUI();
-            await persistState();
+            await persistMetaState();
         });
 
         function deleteTrack(trackId) {
@@ -1902,10 +2097,13 @@
             const track = appState.tracks.find(t => t.id === trackId);
             if (!track) return;
             requestConfirm(`Удалить трассу «${track.name}» и все связанные с ней рекорды?`, async () => {
+                const toDeleteIds = appState.records.filter(r => r.trackId === trackId).map(r => r.id);
                 appState.tracks = appState.tracks.filter(t => t.id !== trackId);
-                appState.records = appState.records.filter(r => r.trackId !== trackId);
+                for (const id of toDeleteIds) {
+                    await deleteCloudRecord(id);
+                }
                 refreshAllUI();
-                await persistState();
+                await persistMetaState();
                 showToast('Трасса удалена');
             });
         }
@@ -2215,7 +2413,7 @@
 
             closeModal('modal-team-editor');
             refreshAllUI();
-            await persistState();
+            await persistMetaState();
         });
 
         function deleteTeam(teamId) {
@@ -2223,10 +2421,14 @@
             const team = appState.teams.find(t => t.id === teamId);
             if (!team) return;
             requestConfirm(`Удалить команду «${team.name}»? Заезды её пилотов останутся в таблице без команды.`, async () => {
+                const affected = appState.records.filter(r => r.teamId === teamId);
                 appState.teams = appState.teams.filter(t => t.id !== teamId);
-                appState.records = appState.records.map(r => r.teamId === teamId ? { ...r, teamId: '' } : r);
+                for (const rec of affected) {
+                    const { id, ...fields } = rec;
+                    await updateCloudRecord(id, { ...fields, teamId: '' });
+                }
                 refreshAllUI();
-                await persistState();
+                await persistMetaState();
                 showToast('Команда удалена');
             });
         }
@@ -2273,7 +2475,7 @@
             document.getElementById('class-name-input').value = '';
             renderClassesAdminList();
             refreshAllUI();
-            await persistState();
+            await persistMetaState();
             showToast(`Класс «${name}» добавлен`);
         });
 
@@ -2288,10 +2490,14 @@
             requestConfirm(`Удалить класс «${cls.name}»?`, async () => {
                 appState.carClasses = appState.carClasses.filter(c => c.id !== classId);
                 const fallbackId = appState.carClasses[0].id;
-                appState.records = appState.records.map(r => r.classId === classId ? { ...r, classId: fallbackId } : r);
+                const affected = appState.records.filter(r => r.classId === classId);
+                for (const rec of affected) {
+                    const { id, ...fields } = rec;
+                    await updateCloudRecord(id, { ...fields, classId: fallbackId });
+                }
                 renderClassesAdminList();
                 refreshAllUI();
-                await persistState();
+                await persistMetaState();
                 showToast('Класс удалён');
             });
         }
@@ -2332,9 +2538,36 @@
             }
             appState.adminPassword = nextPass;
             document.getElementById('new-admin-password').value = '';
-            await persistState();
+            await persistMetaState();
             showToast('Пароль администратора обновлён');
         });
+
+        document.getElementById('cloud-config-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!isAdmin) return;
+            const raw = document.getElementById('cloud-config-input').value.trim();
+            try {
+                const parsed = JSON.parse(raw);
+                if (!parsed.apiKey || !parsed.projectId) {
+                    showToast('В конфиге должны быть поля apiKey и projectId', 'error');
+                    return;
+                }
+                localStorage.setItem(CLOUD_CFG_STORAGE_KEY, JSON.stringify(parsed));
+                await initCloudSync();
+                showToast('Конфиг облачной базы применён');
+            } catch (_) {
+                showToast('Некорректный JSON конфига', 'error');
+            }
+        });
+
+        async function clearCustomCloudConfig() {
+            if (!isAdmin) return;
+            localStorage.removeItem(CLOUD_CFG_STORAGE_KEY);
+            const cfgInput = document.getElementById('cloud-config-input');
+            if (cfgInput) cfgInput.value = '';
+            await initCloudSync();
+            showToast('Пользовательский конфиг базы очищен');
+        }
 
         async function resetDatabaseToDefaults() {
             if (!isAdmin) return;
@@ -2348,7 +2581,8 @@
             };
             closeModal('modal-admin-settings');
             refreshAllUI();
-            await persistState();
+            await persistMetaState();
+            await replaceAllCloudRecords(appState.records);
             showToast('База сброшена к значениям по умолчанию');
         }
 
@@ -2401,6 +2635,7 @@
         window.requestConfirm = requestConfirm;
         window.openAdminLoginModal = openAdminLoginModal;
         window.logoutAdmin = logoutAdmin;
+        window.clearCustomCloudConfig = clearCustomCloudConfig;
         window.resetDatabaseToDefaults = resetDatabaseToDefaults;
         window.openClassesModal = openClassesModal;
         window.setClassColor = setClassColor;
@@ -2428,6 +2663,7 @@
         // ---------- ИНИЦИАЛИЗАЦИЯ ----------
         window.addEventListener('DOMContentLoaded', () => {
             attachInputSecurityGuards();
+            attachTimeAutoMask();
             initTrackSvgCanvas();
             switchTab('records');
             initCloudSync();
