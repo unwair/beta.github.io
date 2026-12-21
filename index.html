@@ -50,6 +50,15 @@
             background-size: 100% 100%, 100% 100%, 16px 16px, 16px 16px;
             color: #e5e7eb;
         }
+        body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background: url("background.jpg") center / cover no-repeat;
+    opacity: 0.08;
+    pointer-events: none;
+    z-index: -0;
+}
 
         /* Тонкий скроллбар */
         ::-webkit-scrollbar {
