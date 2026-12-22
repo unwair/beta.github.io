@@ -551,11 +551,11 @@
 
     <!-- ==================== ЛОГИКА ПРИЛОЖЕНИЯ + FIREBASE ==================== -->
     <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
-        import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+        import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import {
             getFirestore, doc, setDoc, addDoc, deleteDoc, collection, onSnapshot
-        } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         const FIREBASE_CONFIG = {
             apiKey: "AIzaSyAlMMkuzm1_IFCuTMpMNJWxuehzvzj1q5k",
@@ -568,7 +568,7 @@
         };
 
         const APP_ID = "beta-time-attack";
-        const STORAGE_KEY = "beta_touge_cache_v3";
+        const STORAGE_KEY = "beta_time_attack_data_v3";
 
         const DEFAULT_CAR_CLASSES = [
             { id: 'A0(<70)', label: 'A0 (<70 л.с.)', color: '#94a3b8' },
@@ -693,7 +693,8 @@
                 trackId: sanitizeId(r.trackId, appState.tracks[0]?.id || ''),
                 direction: normalizeDirection(r.direction),
                 weather: normalizeWeather(r.weather),
-                carClass: sanitizeTextInput(r.carClass || appState.carClasses[0].id, 30),
+                carClass: sanitizeTextInput(r.classId || r.carClass || appState.carClasses[0].id, 30),
+                classId: sanitizeTextInput(r.classId || r.carClass || appState.carClasses[0].id, 30),
                 driver: sanitizeTextInput(r.driver || 'Пилот', 60),
                 teamId: sanitizeId(r.teamId, ''),
                 car: sanitizeTextInput(r.car || 'Авто', 80),
@@ -782,8 +783,9 @@
             setSyncIndicator('syncing', 'Сохранение...');
             try {
                 await setDoc(metaDocRef, {
-                    tracks: appState.tracks,
-                    teams: appState.teams,
+                    tracks: JSON.stringify(appState.tracks),
+                    teams: JSON.stringify(appState.teams),
+                    carClasses: JSON.stringify(appState.carClasses),
                     adminPassword: appState.adminPassword,
                     updatedAt: Date.now()
                 }, { merge: true });
@@ -865,10 +867,18 @@
 
         async function initCloudSync() {
             try {
+                for (const existingApp of getApps()) {
+                    await deleteApp(existingApp);
+                }
                 const app = initializeApp(FIREBASE_CONFIG);
                 const auth = getAuth(app);
-                const cred = await signInAnonymously(auth);
-                currentUser = cred.user;
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                    currentUser = cred.user;
+                } else {
+                    const cred = await signInAnonymously(auth);
+                    currentUser = cred.user;
+                }
                 db = getFirestore(app);
                 metaDocRef = doc(db, 'artifacts', APP_ID, 'public', 'data', 'meta', 'config');
                 recordsColRef = collection(db, 'artifacts', APP_ID, 'public', 'data', 'records');
@@ -878,9 +888,15 @@
                 onSnapshot(metaDocRef, (snap) => {
                     if (!snap.exists()) return;
                     const data = snap.data();
-                    if (Array.isArray(data.tracks) && data.tracks.length > 0) appState.tracks = data.tracks;
-                    if (Array.isArray(data.teams)) appState.teams = data.teams;
-                    if (typeof data.adminPassword === 'string' && data.adminPassword.length >= 4) appState.adminPassword = data.adminPassword;
+                    try {
+                        const parsedTracks = typeof data.tracks === 'string' ? JSON.parse(data.tracks) : data.tracks;
+                        const parsedTeams = typeof data.teams === 'string' ? JSON.parse(data.teams) : data.teams;
+                        const parsedClasses = typeof data.carClasses === 'string' ? JSON.parse(data.carClasses) : data.carClasses;
+                        if (Array.isArray(parsedTracks) && parsedTracks.length > 0) appState.tracks = parsedTracks;
+                        if (Array.isArray(parsedTeams)) appState.teams = parsedTeams;
+                        if (Array.isArray(parsedClasses) && parsedClasses.length > 0) appState.carClasses = parsedClasses;
+                        if (typeof data.adminPassword === 'string' && data.adminPassword.length >= 4) appState.adminPassword = data.adminPassword;
+                    } catch (_) {}
                     saveLocalCache();
                     refreshAllUI();
                 }, () => setSyncIndicator('local', 'Локальный режим'));
