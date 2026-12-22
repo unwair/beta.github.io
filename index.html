@@ -664,13 +664,19 @@
         }
 
         function getShortClassName(classId) {
-            const s = String(classId || '');
-            const idx = s.indexOf('(');
-            return idx > 0 ? s.slice(0, idx) : s;
+            const meta = getClassMeta(classId);
+            const raw = String(meta.label || meta.name || classId || '');
+            const idx = raw.indexOf('(');
+            return (idx > 0 ? raw.slice(0, idx) : raw).trim();
         }
 
         function getClassMeta(classId) {
-            return appState.carClasses.find(c => c.id === classId) || { id: classId, label: classId, color: '#9ca3af' };
+            const found = appState.carClasses.find(c => c.id === classId || c.name === classId || c.label === classId);
+            if (found) {
+                const label = found.label || found.name || found.id;
+                return { id: found.id, name: label, label, color: found.color || '#9ca3af' };
+            }
+            return { id: classId, name: classId, label: classId, color: '#9ca3af' };
         }
 
         function formatNormalizedTime(raw) {
@@ -904,7 +910,14 @@
                         const parsedClasses = typeof data.carClasses === 'string' ? JSON.parse(data.carClasses) : data.carClasses;
                         if (Array.isArray(parsedTracks) && parsedTracks.length > 0) appState.tracks = parsedTracks;
                         if (Array.isArray(parsedTeams)) appState.teams = parsedTeams;
-                        if (Array.isArray(parsedClasses) && parsedClasses.length > 0) appState.carClasses = parsedClasses;
+                        if (Array.isArray(parsedClasses) && parsedClasses.length > 0) {
+                            appState.carClasses = parsedClasses.map(c => ({
+                                id: c.id,
+                                name: c.name || c.label || c.id,
+                                label: c.label || c.name || c.id,
+                                color: c.color || '#f5c518'
+                            }));
+                        }
                         if (typeof data.adminPassword === 'string' && data.adminPassword.length >= 4) appState.adminPassword = data.adminPassword;
                     } catch (_) {}
                     saveLocalCache();
