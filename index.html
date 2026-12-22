@@ -82,18 +82,23 @@
 
     <!-- ==================== ШАПКА САЙТА ==================== -->
     <header class="sticky top-0 z-30 bg-bgMain/90 backdrop-blur-md border-b border-borderTech">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap lg:flex-nowrap items-center justify-between gap-3">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
             <!-- Логотип -->
-            <div class="flex items-center gap-3 shrink-0 cursor-pointer" onclick="switchTab('records')">
-                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-raceRed to-red-900 border border-raceRed/50 flex items-center justify-center shadow-lg shadow-raceRed/20">
-                    <span class="font-display text-white text-lg">β</span>
+            <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('records')">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-raceRed to-red-800 flex items-center justify-center shadow-lg shadow-raceRed/25 border border-red-400/30">
+                    <span class="font-display text-xl text-white tracking-tighter">B</span>
                 </div>
                 <div>
-                    <div class="font-display text-white tracking-wider text-base sm:text-lg leading-none flex items-center gap-2">
-                        <span>BETA</span>
-                        <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-raceYellow/15 text-raceYellow border border-raceYellow/30">TOUGE</span>
+                    <div class="flex items-center gap-2">
+                        <span class="font-display text-lg sm:text-xl tracking-wider text-white">BE<span class="text-raceRed">TA</span></span>
+                        <span class="hidden sm:inline-block text-[10px] font-mono px-2 py-0.5 rounded bg-panelLight border border-borderTech text-raceYellow">ベータ</span>
                     </div>
-                    <div class="text-[10px] font-mono text-gray-400 tracking-widest uppercase mt-0.5">Black Earth Time Attack</div>
+                    <div class="flex items-center gap-2 text-[11px] font-mono text-gray-400">
+                        <span class="w-2 h-2 rounded-full bg-green-500 inline-block"></span>
+                        <span>Black Earth Time Attack</span>
+                        <span class="text-gray-600">|</span>
+                        <span class="text-gray-400">森 FOREST TELEMETRY</span>
+                    </div>
                 </div>
             </div>
 
@@ -118,9 +123,9 @@
             </nav>
 
             <!-- Кнопка ADMIN -->
-            <div class="flex items-center gap-2 order-2 lg:order-3 shrink-0">
-                <button id="admin-toggle-btn" onclick="handleAdminButtonClick()" class="px-3 sm:px-4 py-2 rounded-xl bg-panelDark hover:bg-panelLight border border-borderTech text-xs font-mono font-semibold text-gray-300 transition flex items-center gap-2">
-                    <i class="fa-solid fa-shield-halved text-gray-400"></i>
+            <div class="flex items-center gap-2 order-2 lg:order-3">
+                <button id="admin-toggle-btn" onclick="handleAdminButtonClick()" class="px-3.5 py-2 rounded-xl bg-panelDark hover:bg-panelLight border border-borderTech text-gray-300 hover:text-white font-mono text-xs font-semibold transition flex items-center gap-2">
+                    <i class="fa-solid fa-lock text-raceYellow"></i>
                     <span id="admin-btn-label">ADMIN</span>
                 </button>
             </div>
@@ -468,8 +473,13 @@
                     </div>
                 </div>
                 <div>
-                    <label class="block text-xs font-mono text-gray-400 uppercase mb-1">SVG path (необязательно)</label>
-                    <input id="track-input-svg" type="text" maxlength="400" placeholder="M20,100 Q80,10 140,60 T260,30" class="w-full bg-bgMain border border-borderTech rounded-lg px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-raceYellow">
+                    <label class="block text-xs font-mono text-gray-400 uppercase mb-1">Рандомный контур трассы (seed)</label>
+                    <div class="flex gap-2">
+                        <input id="track-input-seed" type="text" maxlength="40" placeholder="Авто (или свой ключ)" class="flex-1 bg-bgMain border border-borderTech rounded-lg px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-raceYellow">
+                        <button type="button" onclick="randomizeTrackSeedInput()" class="px-3 py-2 rounded-lg bg-panelLight hover:bg-borderTech border border-borderTech text-xs font-mono text-raceYellow transition whitespace-nowrap">
+                            <i class="fa-solid fa-dice mr-1"></i>Рандом
+                        </button>
+                    </div>
                 </div>
                 <div class="flex justify-end gap-3 pt-2">
                     <button type="button" onclick="closeModal('modal-track-editor')" class="px-4 py-2 rounded-xl bg-panelLight text-xs font-mono text-gray-300">Отмена</button>
@@ -1258,33 +1268,36 @@
                                 <span class="font-display text-sm text-white truncate">${escapeHtml(track ? track.name : 'Трасса')}</span>
                                 ${renderDirectionBadge(b.direction)}
                             </div>
-                            ${adminBtns}
+                            <div class="flex items-center gap-2">
+                                ${isDraw ? `<span class="px-2 py-0.5 rounded bg-gray-500/20 border border-gray-400/40 text-[10px] font-mono text-gray-200 font-bold">НИЧЬЯ</span>` : ''}
+                                ${adminBtns}
+                            </div>
                         </div>
-                        <div class="p-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <div class="p-3.5 rounded-xl border ${p1Wins ? 'bg-emerald-500/10 border-emerald-400/50' : 'bg-bgMain border-borderTech/80'} flex flex-col justify-between gap-2">
+                        <div class="p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div class="p-3.5 rounded-xl bg-bgMain border ${p1Wins ? 'border-emerald-500/50 shadow-sm shadow-emerald-500/10' : 'border-borderTech'} flex flex-col justify-between gap-2">
                                 <div class="flex items-start justify-between gap-2">
                                     <div class="min-w-0">
                                         <div class="font-semibold text-white text-sm truncate">${escapeHtml(b.p1Name)}</div>
                                         <div class="text-[11px] font-mono text-gray-400 truncate">${escapeHtml(b.p1Car)}</div>
                                     </div>
-                                    ${p1Wins ? `<span class="shrink-0 px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-mono text-[10px] font-bold"><i class="fa-solid fa-trophy mr-1"></i>WIN</span>` : ''}
+                                    ${p1Wins ? `<span class="shrink-0 px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-mono text-[10px] font-bold">WIN</span>` : ''}
                                 </div>
-                                <div class="flex items-baseline justify-between gap-2 pt-2 border-t border-borderTech/50">
-                                    <span class="font-mono font-bold text-base ${p1Wins ? 'text-emerald-400' : 'text-raceYellow'}">${escapeHtml(b.p1Time)}</span>
-                                    ${p2Wins ? `<span class="font-mono text-[11px] text-raceRed">${diffStr}</span>` : isDraw ? `<span class="font-mono text-[11px] text-gray-400">Ничья</span>` : ''}
+                                <div class="flex items-baseline justify-between pt-2 border-t border-borderTech/60">
+                                    <span class="font-mono font-bold text-base ${p1Wins ? 'text-emerald-300' : 'text-raceYellow'}">${escapeHtml(b.p1Time)}</span>
+                                    ${p2Wins ? `<span class="font-mono text-[11px] text-raceRed">${diffStr}</span>` : ''}
                                 </div>
                             </div>
-                            <div class="p-3.5 rounded-xl border ${p2Wins ? 'bg-emerald-500/10 border-emerald-400/50' : 'bg-bgMain border-borderTech/80'} flex flex-col justify-between gap-2">
+                            <div class="p-3.5 rounded-xl bg-bgMain border ${p2Wins ? 'border-emerald-500/50 shadow-sm shadow-emerald-500/10' : 'border-borderTech'} flex flex-col justify-between gap-2">
                                 <div class="flex items-start justify-between gap-2">
                                     <div class="min-w-0">
                                         <div class="font-semibold text-white text-sm truncate">${escapeHtml(b.p2Name)}</div>
                                         <div class="text-[11px] font-mono text-gray-400 truncate">${escapeHtml(b.p2Car)}</div>
                                     </div>
-                                    ${p2Wins ? `<span class="shrink-0 px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-mono text-[10px] font-bold"><i class="fa-solid fa-trophy mr-1"></i>WIN</span>` : ''}
+                                    ${p2Wins ? `<span class="shrink-0 px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-mono text-[10px] font-bold">WIN</span>` : ''}
                                 </div>
-                                <div class="flex items-baseline justify-between gap-2 pt-2 border-t border-borderTech/50">
-                                    <span class="font-mono font-bold text-base ${p2Wins ? 'text-emerald-400' : 'text-raceYellow'}">${escapeHtml(b.p2Time)}</span>
-                                    ${p1Wins ? `<span class="font-mono text-[11px] text-raceRed">${diffStr}</span>` : isDraw ? `<span class="font-mono text-[11px] text-gray-400">Ничья</span>` : ''}
+                                <div class="flex items-baseline justify-between pt-2 border-t border-borderTech/60">
+                                    <span class="font-mono font-bold text-base ${p2Wins ? 'text-emerald-300' : 'text-raceYellow'}">${escapeHtml(b.p2Time)}</span>
+                                    ${p1Wins ? `<span class="font-mono text-[11px] text-raceRed">${diffStr}</span>` : ''}
                                 </div>
                             </div>
                         </div>
@@ -1327,10 +1340,10 @@
             if (editId && !isAdmin) return showToast('Нет прав', 'error');
             const p1Time = formatNormalizedTime(document.getElementById('battle-p1-time').value);
             const p2Time = formatNormalizedTime(document.getElementById('battle-p2-time').value);
-            if (!p1Time || !p2Time) return showToast('Введите время в формате ММ:СС.ммм', 'error');
+            if (!p1Time || !p2Time) return showToast('Введите время обоих участников в формате ММ:СС.ммм', 'error');
 
             const payload = {
-                trackId: sanitizeId(document.getElementById('battle-input-track').value, ''),
+                trackId: sanitizeId(document.getElementById('battle-input-track').value, appState.tracks[0]?.id || ''),
                 direction: normalizeDirection(document.getElementById('battle-input-direction').value),
                 p1Name: sanitizeTextInput(document.getElementById('battle-p1-name').value, 60),
                 p1Car: sanitizeTextInput(document.getElementById('battle-p1-car').value, 80),
@@ -1345,7 +1358,7 @@
                 showToast('Заезд обновлён');
             } else {
                 await addCloudBattle(payload);
-                showToast('Заезд добавлен!');
+                showToast('Парный заезд добавлен!');
             }
             closeModal('modal-battle-editor');
             renderBattles();
@@ -1360,7 +1373,106 @@
             });
         }
 
-        // ---------- ВКЛАДКА 3: ТРАССЫ ----------
+        // ---------- ВКЛАДКА 3: ТРАССЫ (РАНДОМНАЯ ОТРИСОВКА НА CANVAS) ----------
+        function hashTrackSeed(str) {
+            let h = 2166136261;
+            const s = String(str || 'track');
+            for (let i = 0; i < s.length; i++) {
+                h ^= s.charCodeAt(i);
+                h = Math.imul(h, 16777619);
+            }
+            return h >>> 0;
+        }
+
+        function createSeededRandom(seedStr) {
+            let state = hashTrackSeed(seedStr) || 1;
+            return () => {
+                state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+                return state / 4294967296;
+            };
+        }
+
+        function drawRandomTrackCanvas(canvas, seedStr) {
+            if (!canvas) return;
+            const rect = canvas.getBoundingClientRect();
+            const width = Math.max(240, Math.round(rect.width || 320));
+            const height = Math.max(110, Math.round(rect.height || 128));
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.width = width * dpr;
+            canvas.height = height * dpr;
+
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctx.clearRect(0, 0, width, height);
+
+            const rand = createSeededRandom(seedStr);
+            const sx = (v) => (v / 320) * width;
+            const sy = (v) => (v / 140) * height;
+            const styleIndex = Math.floor(rand() * 4);
+
+            ctx.beginPath();
+            if (styleIndex === 0) {
+                // Шпильки (как Кожева Старая / Ямное)
+                const padX = 52 + rand() * 14;
+                const y1 = 26 + rand() * 8;
+                const y2 = 62 + rand() * 8;
+                const y3 = 104 + rand() * 8;
+                const xR = 235 + rand() * 18;
+                const xL = 78 + rand() * 16;
+                ctx.moveTo(sx(padX), sy(y1));
+                ctx.lineTo(sx(xR), sy(y1));
+                ctx.bezierCurveTo(sx(xR + 28), sy(y1), sx(xR + 28), sy(y2), sx(xR), sy(y2));
+                ctx.lineTo(sx(xL), sy(y2));
+                ctx.bezierCurveTo(sx(xL - 28), sy(y2), sx(xL - 28), sy(y3), sx(xL), sy(y3));
+                ctx.lineTo(sx(265), sy(y3));
+            } else if (styleIndex === 1) {
+                // Плавная скоростная дуга (как Веня / Кожева Новая)
+                const yStart = 45 + rand() * 45;
+                const yMid1 = 20 + rand() * 45;
+                const yMid2 = 80 + rand() * 40;
+                const yEnd = 35 + rand() * 55;
+                ctx.moveTo(sx(50), sy(yStart));
+                ctx.bezierCurveTo(sx(110), sy(yMid1), sx(150), sy(yMid2), sx(210), sy(yMid1 + 15));
+                ctx.quadraticCurveTo(sx(245), sy(yMid1 - 10), sx(270), sy(yEnd));
+            } else if (styleIndex === 2) {
+                // Техничные ломаные повороты (как Рамонь)
+                const count = 5 + Math.floor(rand() * 2);
+                for (let i = 0; i < count; i++) {
+                    const x = 60 + (i / (count - 1)) * 200;
+                    const y = i % 2 === 0 ? 92 + rand() * 22 : 28 + rand() * 22;
+                    if (i === 0) ctx.moveTo(sx(x), sy(y));
+                    else ctx.lineTo(sx(x), sy(y));
+                }
+            } else {
+                // Плавный серпантин (как Кожева Новейшая)
+                const flip = rand() > 0.5;
+                const top = flip ? 30 : 108;
+                const mid = 70 + (rand() - 0.5) * 18;
+                const bot = flip ? 108 : 30;
+                ctx.moveTo(sx(55), sy(top));
+                ctx.quadraticCurveTo(sx(115), sy(bot), sx(160), sy(mid));
+                ctx.quadraticCurveTo(sx(205), sy(top), sx(265), sy(bot));
+            }
+
+            ctx.strokeStyle = '#ff1f1f';
+            ctx.lineWidth = 3.2;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.stroke();
+        }
+
+        function drawAllTrackCanvases() {
+            document.querySelectorAll('canvas[data-track-seed]').forEach(canvas => {
+                drawRandomTrackCanvas(canvas, canvas.getAttribute('data-track-seed'));
+            });
+        }
+
+        function randomizeTrackSeedInput() {
+            const el = document.getElementById('track-input-seed');
+            if (el) el.value = `seed-${Math.random().toString(36).slice(2, 8)}`;
+        }
+
         function jumpToTrackRecords(trackId) {
             switchTab('records');
             const fTrack = document.getElementById('filter-track');
@@ -1372,6 +1484,7 @@
             const grid = document.getElementById('tracks-grid');
             grid.innerHTML = appState.tracks.map(t => {
                 const count = appState.records.filter(r => r.trackId === t.id).length;
+                const seed = t.mapSeed || t.id || t.name;
                 const adminBtns = isAdmin ? `
                     <div class="flex items-center gap-1.5">
                         <button onclick="openEditTrackModal('${escapeHtml(t.id)}')" class="p-1.5 rounded-lg bg-panelLight hover:bg-borderTech text-gray-300 hover:text-raceYellow transition"><i class="fa-solid fa-pen text-xs"></i></button>
@@ -1379,16 +1492,14 @@
                     </div>` : '';
                 return `
                     <div class="bg-panelDark border border-borderTech rounded-2xl overflow-hidden flex flex-col shadow-lg">
-                        <div class="h-32 bg-bgMain border-b border-borderTech flex items-center justify-center p-4">
-                            <svg viewBox="0 0 300 120" class="w-full h-full">
-                                <path d="${escapeHtml(t.svgPath || 'M20,90 Q100,15 160,65 T280,30')}" fill="none" stroke="#ff2a2a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
-                            </svg>
+                        <div class="h-32 bg-bgMain border-b border-borderTech relative overflow-hidden">
+                            <canvas class="w-full h-full block" data-track-seed="${escapeHtml(seed)}"></canvas>
                         </div>
                         <div class="p-5 flex-1 flex flex-col gap-3">
                             <div class="flex items-start justify-between gap-2">
                                 <div>
                                     <h3 class="font-display text-lg text-white">${escapeHtml(t.name)}</h3>
-                                    <div class="text-xs font-mono text-gray-400 mt-0.5">${escapeHtml(t.city)} • ${escapeHtml(t.length)}</div>
+                                    <div class="text-xs font-mono text-gray-400 mt-0.5">${escapeHtml(t.city || t.jp || '')} • ${escapeHtml(t.length)}</div>
                                 </div>
                                 ${adminBtns}
                             </div>
@@ -1400,12 +1511,14 @@
                     </div>
                 `;
             }).join('');
+            requestAnimationFrame(drawAllTrackCanvases);
         }
 
         function openAddTrackModal() {
             if (!isAdmin) return;
             document.getElementById('track-form').reset();
             document.getElementById('track-edit-id').value = '';
+            randomizeTrackSeedInput();
             document.getElementById('track-modal-title').textContent = 'НОВАЯ ТРАССА';
             openModal('modal-track-editor');
         }
@@ -1416,9 +1529,9 @@
             if (!t) return;
             document.getElementById('track-edit-id').value = t.id;
             document.getElementById('track-input-name').value = t.name;
-            document.getElementById('track-input-city').value = t.city;
+            document.getElementById('track-input-city').value = t.city || t.jp || '';
             document.getElementById('track-input-length').value = t.length;
-            document.getElementById('track-input-svg').value = t.svgPath || '';
+            document.getElementById('track-input-seed').value = t.mapSeed || t.id;
             document.getElementById('track-modal-title').textContent = 'РЕДАКТИРОВАТЬ ТРАССУ';
             openModal('modal-track-editor');
         }
@@ -1432,11 +1545,11 @@
                 name: sanitizeTextInput(document.getElementById('track-input-name').value, 60),
                 city: sanitizeTextInput(document.getElementById('track-input-city').value, 40),
                 length: sanitizeTextInput(document.getElementById('track-input-length').value, 16),
-                svgPath: sanitizeTextInput(document.getElementById('track-input-svg').value, 400) || 'M20,90 Q100,15 160,65 T280,30'
+                mapSeed: sanitizeTextInput(document.getElementById('track-input-seed').value, 40) || `seed-${Date.now()}`
             };
             if (editId) {
                 const idx = appState.tracks.findIndex(t => t.id === editId);
-                if (idx !== -1) appState.tracks[idx] = obj;
+                if (idx !== -1) appState.tracks[idx] = { ...appState.tracks[idx], ...obj };
             } else {
                 appState.tracks.push(obj);
             }
@@ -1630,10 +1743,11 @@
             switchTab, openModal, closeModal, handleAdminButtonClick,
             renderRecords, resetFilters, openAddRecordModal, openEditRecordModal, deleteRecord,
             renderBattles, openAddBattleModal, openEditBattleModal, deleteBattle,
-            jumpToTrackRecords, openAddTrackModal, openEditTrackModal, deleteTrack,
+            jumpToTrackRecords, openAddTrackModal, openEditTrackModal, deleteTrack, randomizeTrackSeedInput,
             openTeamRecordsModal, renderTeamRecordsModalList, openTeamEditor, deleteTeam
         });
 
+        window.addEventListener('resize', drawAllTrackCanvases);
         // Старт
         loadLocalCache();
         attachTimeMaskToInput('input-time');
