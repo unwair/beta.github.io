@@ -491,12 +491,12 @@
 
     <!-- ==================== МОДАЛЬНОЕ ОКНО: РЕДАКТОР КОМАНДЫ ==================== -->
     <div id="modal-team-editor" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4 overflow-y-auto">
-        <div class="bg-panelDark border border-borderTech rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl my-auto">
+        <div class="bg-panelDark border border-borderTech rounded-2xl w-full max-w-xl overflow-hidden shadow-2xl my-auto">
             <div class="flex items-center justify-between px-6 py-4 bg-panelLight border-b border-borderTech">
                 <h2 id="team-modal-title" class="font-display text-lg text-white">НОВАЯ КОМАНДА</h2>
                 <button onclick="closeModal('modal-team-editor')" class="text-gray-400 hover:text-white p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
-            <form id="team-form" class="p-6 space-y-4">
+            <form id="team-form" class="p-6 space-y-4 max-h-[82vh] overflow-y-auto">
                 <input type="hidden" id="team-edit-id">
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div class="sm:col-span-2">
@@ -508,9 +508,14 @@
                         <input id="team-input-color" type="color" value="#ff2a2a" class="w-full h-10 bg-bgMain border border-borderTech rounded-lg p-1 cursor-pointer">
                     </div>
                 </div>
-                <div>
-                    <label class="block text-xs font-mono text-gray-400 uppercase mb-1">Пилоты (через запятую)</label>
-                    <input id="team-input-drivers" type="text" maxlength="240" placeholder="Иван, Алексей, Максим" class="w-full bg-bgMain border border-borderTech rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-raceYellow">
+                <div class="space-y-2 border-t border-borderTech pt-4">
+                    <div class="flex items-center justify-between">
+                        <label class="text-xs font-mono text-gray-400 uppercase">Состав пилотов</label>
+                        <button type="button" onclick="addDriverRow()" class="px-2.5 py-1 rounded-lg bg-panelLight hover:bg-borderTech text-xs font-mono text-raceYellow transition">
+                            <i class="fa-solid fa-plus mr-1"></i>Добавить пилота
+                        </button>
+                    </div>
+                    <div id="team-drivers-container" class="space-y-2"></div>
                 </div>
                 <div class="flex justify-end gap-3 pt-2">
                     <button type="button" onclick="closeModal('modal-team-editor')" class="px-4 py-2 rounded-xl bg-panelLight text-xs font-mono text-gray-300">Отмена</button>
@@ -1614,6 +1619,24 @@
                     return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-bold border" style="color:${escapeHtml(meta.color)};border-color:${escapeHtml(meta.color)}55;background:${escapeHtml(meta.color)}18">${escapeHtml(getShortClassName(cls))} ×${cnt}</span>`;
                 }).join('') || `<span class="text-[11px] font-mono text-gray-500">Нет Топ-1 рекордов</span>`;
 
+                const normalizedDrivers = (team.drivers || []).map(d =>
+                    typeof d === 'string'
+                        ? { name: d, car: '', role: '' }
+                        : { name: d?.name || '', car: d?.car || '', role: d?.role || '' }
+                ).filter(d => d.name);
+
+                const driversHtml = normalizedDrivers.length > 0
+                    ? normalizedDrivers.map(d => `
+                        <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-bgMain border border-borderTech/80">
+                            <div class="min-w-0">
+                                <div class="text-xs font-semibold text-white truncate">${escapeHtml(d.name)}</div>
+                                ${d.car ? `<div class="text-[11px] font-mono text-gray-400 truncate">${escapeHtml(d.car)}</div>` : ''}
+                            </div>
+                            ${d.role ? `<span class="shrink-0 text-[10px] font-mono px-2 py-0.5 rounded bg-panelLight text-gray-300 border border-borderTech">${escapeHtml(d.role)}</span>` : ''}
+                        </div>
+                    `).join('')
+                    : `<p class="text-xs font-mono text-gray-500">Пилоты не указаны</p>`;
+
                 const adminBtns = isAdmin ? `
                     <div class="flex items-center gap-1.5" onclick="event.stopPropagation()">
                         <button onclick="openTeamEditor('${escapeHtml(team.id)}')" class="p-1.5 rounded-lg bg-panelLight hover:bg-borderTech text-gray-300 hover:text-raceYellow transition"><i class="fa-solid fa-pen text-xs"></i></button>
@@ -1625,11 +1648,15 @@
                         <div class="flex items-start justify-between gap-2">
                             <div class="min-w-0">
                                 <h3 class="font-display text-lg text-white truncate">${escapeHtml(team.name)}</h3>
-                                <div class="text-xs font-mono text-gray-400 mt-0.5">Пилотов: ${(team.drivers || []).length}</div>
+                                <div class="text-xs font-mono text-gray-400 mt-0.5">Пилотов: ${normalizedDrivers.length}</div>
                             </div>
                             ${adminBtns}
                         </div>
                         <div class="flex flex-wrap gap-1.5">${badges}</div>
+                        <div class="space-y-2 pt-2 border-t border-borderTech/60">
+                            <div class="text-[10px] font-mono text-gray-500 uppercase tracking-wider">Состав пилотов</div>
+                            <div class="space-y-1.5">${driversHtml}</div>
+                        </div>
                         <div class="mt-auto pt-3 border-t border-borderTech/60 flex items-center justify-between text-xs font-mono text-gray-400">
                             <span>Всего Топ-1: <strong class="text-raceYellow">${tops.length}</strong></span>
                             <span class="text-raceYellow">Смотреть <i class="fa-solid fa-arrow-right ml-1"></i></span>
@@ -1654,28 +1681,38 @@
 
         function renderTeamRecordsModalList() {
             const teamId = activeTeamModalId;
-            const clsFilter = document.getElementById('team-records-class-filter').value;
-            const tops = (computeTop1MapByTeam().get(teamId) || []);
-            const filtered = tops.filter(r => clsFilter === 'all' || r.carClass === clsFilter);
+            const summaryEl = document.getElementById('team-records-summary');
+            const listEl = document.getElementById('team-records-list');
+            const filterCls = document.getElementById('team-records-class-filter')?.value || 'all';
+            if (!teamId || !summaryEl || !listEl) return;
+
+            const top1Map = computeTop1MapByTeam();
+            const allTops = top1Map.get(teamId) || [];
 
             const classCounts = {};
-            tops.forEach(r => { classCounts[r.carClass] = (classCounts[r.carClass] || 0) + 1; });
-            document.getElementById('team-records-summary').innerHTML = Object.entries(classCounts).map(([cls, cnt]) => {
+            allTops.forEach(r => { classCounts[r.carClass] = (classCounts[r.carClass] || 0) + 1; });
+            summaryEl.innerHTML = Object.entries(classCounts).map(([cls, cnt]) => {
                 const meta = getClassMeta(cls);
-                return `<button onclick="document.getElementById('team-records-class-filter').value='${escapeHtml(cls)}';renderTeamRecordsModalList()" class="px-2 py-0.5 rounded text-[10px] font-mono font-bold border" style="color:${escapeHtml(meta.color)};border-color:${escapeHtml(meta.color)}55;background:${escapeHtml(meta.color)}18">${escapeHtml(getShortClassName(cls))} ×${cnt}</button>`;
-            }).join('');
+                return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-bold border" style="color:${escapeHtml(meta.color)};border-color:${escapeHtml(meta.color)}55;background:${escapeHtml(meta.color)}18">${escapeHtml(getShortClassName(cls))} ×${cnt}</span>`;
+            }).join('') || `<span class="text-[11px] font-mono text-gray-500">Нет Топ-1 рекордов</span>`;
 
-            const listEl = document.getElementById('team-records-list');
+            const filtered = allTops
+                .filter(r => filterCls === 'all' || r.carClass === filterCls)
+                .sort((a, b) => parseTimeToMs(a.time) - parseTimeToMs(b.time));
+
             if (filtered.length === 0) {
-                listEl.innerHTML = `<div class="py-8 text-center text-xs font-mono text-gray-500">В этом классе Топ-1 рекордов пока нет.</div>`;
+                listEl.innerHTML = `<div class="py-8 text-center font-mono text-xs text-gray-500">В выбранном классе Топ-1 рекордов нет.</div>`;
                 return;
             }
+
             listEl.innerHTML = filtered.map(r => {
                 const track = appState.tracks.find(t => t.id === r.trackId);
                 return `
-                    <div class="p-3.5 rounded-xl bg-bgMain border border-borderTech flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl bg-bgMain border border-borderTech">
                         <div class="min-w-0">
-                            <button onclick="closeModal('modal-team-records');jumpToTrackRecords('${escapeHtml(r.trackId)}')" class="font-display text-sm text-white hover:text-raceYellow transition text-left">${escapeHtml(track ? track.name : 'Трасса')}</button>
+                            <button type="button" onclick="closeModal('modal-team-records'); jumpToTrackRecords('${escapeHtml(r.trackId)}');" class="font-display text-sm text-white hover:text-raceYellow transition text-left truncate">
+                                ${escapeHtml(track ? track.name : 'Трасса')}
+                            </button>
                             <div class="flex flex-wrap items-center gap-2 mt-1">
                                 ${renderClassBadge(r.carClass)}
                                 ${renderDirectionBadge(r.direction)}
@@ -1688,20 +1725,51 @@
             }).join('');
         }
 
+        function addDriverRow(name = '', car = '', role = '') {
+            const container = document.getElementById('team-drivers-container');
+            if (!container) return;
+            const row = document.createElement('div');
+            row.className = 'driver-row grid grid-cols-12 gap-2 items-center bg-bgMain p-2 rounded-xl border border-borderTech';
+            row.innerHTML = `
+                <input type="text" placeholder="Имя пилота" value="${escapeHtml(name)}" class="drv-name col-span-12 sm:col-span-4 bg-panelDark border border-borderTech rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-raceYellow">
+                <input type="text" placeholder="Автомобиль" value="${escapeHtml(car)}" class="drv-car col-span-12 sm:col-span-5 bg-panelDark border border-borderTech rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-raceYellow">
+                <div class="col-span-12 sm:col-span-3 flex items-center gap-1.5">
+                    <input type="text" placeholder="Роль" value="${escapeHtml(role)}" class="drv-role w-full bg-panelDark border border-borderTech rounded-lg px-2 py-1.5 text-xs font-mono text-white focus:outline-none focus:border-raceYellow">
+                    <button type="button" onclick="this.closest('.driver-row').remove()" class="p-1.5 rounded-lg bg-raceRed/15 hover:bg-raceRed/30 text-raceRed shrink-0" title="Удалить пилота">
+                        <i class="fa-solid fa-xmark text-xs"></i>
+                    </button>
+                </div>
+            `;
+            container.appendChild(row);
+        }
+
         function openTeamEditor(teamId) {
             if (!isAdmin) return;
             document.getElementById('team-form').reset();
+            const container = document.getElementById('team-drivers-container');
+            if (container) container.innerHTML = '';
+
             if (teamId) {
                 const t = appState.teams.find(x => x.id === teamId);
                 if (!t) return;
                 document.getElementById('team-edit-id').value = t.id;
                 document.getElementById('team-input-name').value = t.name;
                 document.getElementById('team-input-color').value = t.color || '#ff2a2a';
-                document.getElementById('team-input-drivers').value = (t.drivers || []).join(', ');
+                const list = (t.drivers || []).map(d =>
+                    typeof d === 'string'
+                        ? { name: d, car: '', role: '' }
+                        : { name: d?.name || '', car: d?.car || '', role: d?.role || '' }
+                ).filter(d => d.name);
+                if (list.length > 0) {
+                    list.forEach(d => addDriverRow(d.name, d.car, d.role));
+                } else {
+                    addDriverRow();
+                }
                 document.getElementById('team-modal-title').textContent = 'РЕДАКТИРОВАТЬ КОМАНДУ';
             } else {
                 document.getElementById('team-edit-id').value = '';
                 document.getElementById('team-input-color').value = '#ff2a2a';
+                addDriverRow();
                 document.getElementById('team-modal-title').textContent = 'НОВАЯ КОМАНДА';
             }
             openModal('modal-team-editor');
@@ -1711,8 +1779,11 @@
             e.preventDefault();
             if (!isAdmin) return;
             const editId = document.getElementById('team-edit-id').value;
-            const drivers = document.getElementById('team-input-drivers').value
-                .split(',').map(s => sanitizeTextInput(s, 40)).filter(Boolean);
+            const drivers = [...document.querySelectorAll('#team-drivers-container .driver-row')].map(row => ({
+                name: sanitizeTextInput(row.querySelector('.drv-name').value, 60).trim(),
+                car: sanitizeTextInput(row.querySelector('.drv-car').value, 80).trim(),
+                role: sanitizeTextInput(row.querySelector('.drv-role').value, 24).trim()
+            })).filter(d => d.name);
             const obj = {
                 id: editId || `team-${Date.now()}`,
                 name: sanitizeTextInput(document.getElementById('team-input-name').value, 50),
@@ -1721,7 +1792,7 @@
             };
             if (editId) {
                 const idx = appState.teams.findIndex(t => t.id === editId);
-                if (idx !== -1) appState.teams[idx] = obj;
+                if (idx !== -1) appState.teams[idx] = { ...appState.teams[idx], ...obj };
             } else {
                 appState.teams.push(obj);
             }
@@ -1757,7 +1828,7 @@
             renderRecords, resetFilters, openAddRecordModal, openEditRecordModal, deleteRecord,
             renderBattles, openAddBattleModal, openEditBattleModal, deleteBattle,
             jumpToTrackRecords, openAddTrackModal, openEditTrackModal, deleteTrack, randomizeTrackSeedInput,
-            openTeamRecordsModal, renderTeamRecordsModalList, openTeamEditor, deleteTeam
+            openTeamRecordsModal, renderTeamRecordsModalList, openTeamEditor, deleteTeam, addDriverRow
         });
 
         window.addEventListener('resize', drawAllTrackCanvases);
